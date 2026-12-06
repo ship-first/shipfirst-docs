@@ -1,200 +1,101 @@
 ---
 title: Email
-description: "Send waitlist, welcome and delivery emails through Resend, from your own domain (SPF, DKIM, DMARC) with your branding."
+description: "Send waitlist, welcome and delivery emails from your own domain with Resend."
 ---
 
-The app sends a few emails of its own, all through [Resend](https://resend.com):
+The app sends its emails (waitlist confirmation, welcome, download delivery, password reset)
+through [Resend](https://resend.com). Payment receipts come from Stripe or Dodo, not from the app.
 
-| Email | When | Template |
-| --- | --- | --- |
-| Waitlist confirmation | Someone joins the waitlist (if `waitlist.requireVerification` is on) | `email/templates/waitlistConfirmation.ts` |
-| Welcome | Once per **account**, after its email is verified. Waitlist signups never get it. | `email/templates/welcome.ts` |
-| Delivery | A one-time product with a `deliveryUrl` is paid | `email/templates/delivery.ts` |
-| Password reset, account verification, magic link | Sent by Modelence itself | Modelence's default design, from your sender (Step 4) |
-
-Templates live in `src/server/shipFirstModules/email/templates/`. Payment receipts and
-failed-payment emails are **not** in this list: Stripe or Dodo send them (Step 7).
-
-This guide takes about 20 minutes, most of it waiting for DNS.
-
-<Callout title="Without a verified domain, emails only reach you">
-  Until you finish Step 3, the app sends
-  from Resend's test sender, and Resend delivers only to the email address your Resend account
-  is registered with. Everyone else (waitlist visitors, new users, buyers) gets nothing, and
-  the waitlist form shows them an error. Fine for building, not for sharing the page.
+<Callout title="Do this before you share the page">
+  Until your domain is verified, Resend only delivers to your own Resend account's email. Everyone
+  else gets nothing.
 </Callout>
 
----
+## Steps
 
-## Step 1: Create a Resend account
+<Steps>
+<Step>
 
-Sign up at [resend.com](https://resend.com). The free plan (3,000 emails a month, 100 a day)
-is enough to validate an idea.
+### Create a Resend account and API key
 
-## Step 2: Create an API key
+Sign up at [resend.com](https://resend.com) (the free plan is enough). **API Keys → Create API Key**
+with **Sending access**, and copy it (`re_...`, shown once).
 
-1. In Resend, open **API Keys** → **Create API Key**.
-2. Name it after the app, give it **Sending access**, and restrict it to your domain once Step 3 is done.
-3. Copy the key (`re_...`). Resend shows it only once.
+</Step>
+<Step>
 
-Put it in two places:
+### Add the key
 
-- **Modelence Cloud** (the running app): [cloud.modelence.com](https://cloud.modelence.com) →
-  your environment → **Application** tab → **Email** → provider **Resend** → paste the key.
-  The app picks it up automatically.
-- **Your machine** (for the test script in Step 6): add it to `.env` in the project root
-  (it is gitignored):
+- **Modelence Cloud**: your environment → **Application** → **Email** → provider **Resend** → paste the key.
+- **Your machine** (for test emails): add `MODELENCE_EMAIL_RESEND_API_KEY=re_...` to `.env` in the project root.
 
-  ```
-  MODELENCE_EMAIL_RESEND_API_KEY=re_...
-  ```
+</Step>
+<Step>
 
-The key is a secret. Never put it in `shipfirst.config.ts` or any file in `src/`.
+### Verify your domain
 
-## Step 3: Verify your sending domain (SPF and DKIM)
+**Domains → Add Domain**. Use a subdomain such as `mail.yourdomain.com`. Add every record Resend
+shows at your DNS provider (on Cloudflare, set them to **DNS only**). Also add a DMARC record:
 
-Mail from an unverified domain is rejected or lands in spam. Resend gives you the exact DNS
-records to add; this step explains what they are.
-
-<Callout title="No domain yet?">
-  Leave `email.sender.address` empty in `shipfirst.config.ts`. The app then
-  sends from Resend's test sender, `onboarding@resend.dev`, and logs a warning once. It works
-  without any DNS, but Resend **only delivers it to the email you signed up to Resend with**:
-  waitlist signups, welcome emails and password resets for any other address are rejected.
-  Good for developing and for `pnpm email:test`, not for launch. Do this step before you share
-  the page.
-</Callout>
-
-1. In Resend, open **Domains** → **Add Domain**.
-2. Use a **subdomain**, for example `mail.yourdomain.com`. Your sending reputation then stays
-   separate from your main domain (and from Google Workspace or other mail you already send),
-   and you can't break your existing email records by mistake.
-3. Pick the region closest to your users.
-4. Resend shows a list of records. Add each one at your DNS provider (Cloudflare, Namecheap,
-   Vercel, Route 53...), exactly as shown:
-
-   | Record | Type | What it does |
-   | --- | --- | --- |
-   | `send.mail` (MX) | MX | Lets Resend receive bounce reports for your domain |
-   | `send.mail` (SPF) | TXT, `v=spf1 include:amazonses.com ~all` | **SPF**: says Resend's servers may send for this domain |
-   | `resend._domainkey.mail` | TXT, a long `p=...` key | **DKIM**: a signature that proves the email wasn't changed on the way |
-
-   Names are shown relative to your root domain. Some DNS providers add the domain for you:
-   if the record ends up as `send.mail.yourdomain.com.yourdomain.com`, remove the duplicate part.
-   On Cloudflare, set these records to **DNS only** (grey cloud).
-
-5. Recommended: add a **DMARC** record. It tells inboxes what to do with mail that fails SPF
-   or DKIM, and Gmail and Yahoo expect one from bulk senders:
-
-   | Name | Type | Value |
-   | --- | --- | --- |
-   | `_dmarc.mail` | TXT | `v=DMARC1; p=none; rua=mailto:you@yourdomain.com` |
-
-   `p=none` only reports. Once mail flows fine for a few weeks you can move to `p=quarantine`.
-
-6. Click **Verify DNS Records** in Resend. It usually takes minutes, sometimes up to a few
-   hours. Every record must show **Verified** before you send for real.
-
-Stuck? Check the records with `nslookup -type=TXT resend._domainkey.mail.yourdomain.com`, or
-Resend's own record status on the domain page.
-
-## Step 4: Fill in your branding
-
-Everything about how emails look and who they come from is one block in
-`src/server/shipfirst.config.ts` → `email`:
-
-| Option | Example | What it does |
+| Name | Type | Value |
 | --- | --- | --- |
-| `appName` | `'Acme'` | Shown in the header (when there's no logo), subjects and button labels |
-| `logoUrl` | `'https://acme.com/email-logo.png'` | Logo at the top. Absolute https URL to a **PNG or JPG** about 120px tall (Gmail and Outlook block SVG). Empty = the app name as text |
-| `primaryColor` | `'#3178C6'` | Button and link color |
-| `supportEmail` | `'help@acme.com'` | Replies go here, and the footer shows it. Empty = hidden |
-| `sender.name` | `'Acme'` | The "from" name in the inbox |
-| `sender.address` | `'hello@mail.acme.com'` | Must be on the domain verified in Step 3. Empty = Resend's test sender (see "No domain yet?" in Step 3) |
-| `footerText` | `'Acme Inc, 1 Main St, Berlin'` | Small print at the bottom of every email |
-| `welcome.enabled` | `true` | `false` = no welcome email |
-| `welcome.ctaPath` | `'/'` | Where the welcome email's "Open \{appName\}" button goes on your site |
+| `_dmarc.mail` | TXT | `v=DMARC1; p=none; rua=mailto:you@yourdomain.com` |
 
-The same sender is used by Modelence's own emails (password reset, account verification,
-magic link), so all mail from the app comes from one address. Those three emails keep
-**Modelence's default design**: the branding above (logo, color, footer) applies only to the
-emails in `email/templates/`. To brand them too, pass a `template` for each under `email` in
-`src/server/app.ts` (see Modelence's email docs); it returns HTML only.
+Click **Verify DNS Records**. Every record must show **Verified** (usually minutes, up to a few hours).
 
-## Step 5: Edit the wording (optional)
+</Step>
+<Step>
 
-- **Wording of one email**: edit its file in `src/server/shipFirstModules/email/templates/`.
-  Each file has a `subject`, an `html` and a `text` version. Keep both bodies saying the same
-  thing: the text version is what plain-text clients and spam filters read.
-- **Look of every email** (frame, fonts, button shape, footer): `email/layout.ts`.
-- **Add a new email**: copy `welcome.ts`, change its data type, wording and `sample`, add it to
-  `templates/index.ts`, then call it from server code:
+### Set your sender and branding
 
-  ```ts
-  import { sendEmail } from '../email'; // path from your module
+In `src/server/shipfirst.config.ts` → `email`:
 
-  await sendEmail('yourTemplate', 'ada@example.com', { ...data });
-  ```
-
-  `sendEmail` throws if Resend refuses the email. Catch it where a failure shouldn't stop what
-  the user is doing (the welcome email does this).
-
-## Step 6: Send yourself test emails
-
-```bash
-pnpm email:test all you@example.com        # every template
-pnpm email:test welcome you@example.com    # just one
+```ts title="src/server/shipfirst.config.ts"
+email: {
+  appName: 'Acme',
+  logoUrl: 'https://acme.com/email-logo.png', // PNG or JPG, ~120px tall
+  primaryColor: '#3178C6',
+  supportEmail: 'help@acme.com',
+  sender: { name: 'Acme', address: 'hello@mail.acme.com' }, // on your verified domain
+  footerText: 'Acme Inc, 1 Main St, Berlin',
+  welcome: { enabled: true, ctaPath: '/' },
+},
 ```
 
-Each template is sent with its `sample` data and the subject starts with `[test]`. The app
-doesn't need to be running and the database isn't touched. Check them in Gmail and on your
-phone, and look at the plain-text version too (Gmail: ⋮ → **Show original**).
+</Step>
+<Step>
 
-The script reads `MODELENCE_EMAIL_RESEND_API_KEY` from your environment, `.env` or
-`.modelence.env`. Resend's error is printed as is, for example "domain is not verified"
-means Step 3 isn't done yet.
+### Send yourself test emails
 
-**No domain yet?** Send the test to the email your Resend account is registered with. Any
-other address is refused with `You can only send testing emails to your own email address`.
+```bash
+pnpm email:test all you@example.com
+```
 
-## Step 7: Payment emails come from Stripe or Dodo
+Check them in your inbox and on your phone.
 
-This app does **not** send payment receipts, invoices, failed-payment or renewal emails. The
-payment provider sends them, so turn them on and brand them in its dashboard:
+</Step>
+</Steps>
 
-**Stripe** (see also [Stripe, Step 8](/docs/payments/stripe#step-8-emails-branding-and-tax-optional-but-recommended)):
-- Receipts: **Settings** → **Customer emails** → turn on **Successful payments** and **Refunds**.
-- Failed payments and renewals: **Settings** → **Billing** → **Subscriptions and emails** →
-  turn on emails for failed payments, upcoming renewals and expiring cards.
-- Branding: **Settings** → **Branding**: logo, icon and colors (use the same `primaryColor`).
+To change the wording of an email, edit its file in `src/server/shipFirstModules/email/templates/`.
 
-**Dodo Payments** (see also [Dodo Payments, Step 7](/docs/payments/dodo-payments#step-7-branding-discounts-and-receipts-optional)):
-- As Merchant of Record, Dodo sends receipts and subscription emails itself.
-- Branding: **Settings** → **Business**: name, logo and colors shown on checkout and in its emails.
+## Payment emails
 
-Make a test purchase in test mode to see the provider's emails next to yours.
+Turn these on in your payment provider:
 
----
+- **Stripe**: **Settings → Customer emails** (receipts, refunds) and **Settings → Billing →
+  Subscriptions and emails** (failed payments, renewals).
+- **Dodo Payments**: sends receipts and subscription emails itself. Brand them in **Settings → Business**.
 
-## Troubleshooting
+## Problems?
 
-| Problem | Fix |
-| --- | --- |
-| No email arrives, server log says `Resend API key is not configured` | Step 2: set the key in Modelence Cloud (or `MODELENCE_EMAIL_RESEND_API_KEY` locally) |
-| `403 ... You can only send testing emails to your own email address` | No verified domain yet, so only your Resend account's email receives mail. Send tests there, or do Step 3 and set `email.sender.address` |
-| Resend says the domain is not verified | Step 3: every record must be **Verified**, and `sender.address` must be on that domain |
-| Emails land in spam | Add DMARC (Step 3.5), use a subdomain, keep the text version, avoid all-image emails |
-| A user didn't get the welcome email | It is only sent once their email is verified. A failed send is logged as `[email] could not send the welcome email` and is not retried automatically; its `sentEmails` row is removed, so the next signup or verification hook for that account sends it |
-| You want to re-send the welcome email to someone | Delete their row in the `sentEmails` collection (`template: 'welcome'`) |
-
-## Where the code is
-
-| File | What it does |
-| --- | --- |
-| `src/server/shipfirst.config.ts` → `email` | Branding and welcome options |
-| `src/server/shipFirstModules/email/send.ts` | `sendEmail(template, to, data)`: the only place emails leave the app |
-| `src/server/shipFirstModules/email/layout.ts` | The branded frame shared by all emails |
-| `src/server/shipFirstModules/email/templates/` | One file per email |
-| `src/server/shipFirstModules/email/welcome.ts` | Sends the welcome email once (unique row in `sentEmails`) |
-| `src/server/app.ts` → `auth` hooks | Calls the welcome email after signup and email verification |
-| `scripts/send-test-email.ts` | `pnpm email:test` |
+<Accordions>
+<Accordion title="403: You can only send testing emails to your own email address">
+  Your domain isn't verified yet, or `sender.address` is empty. Finish step 3 and set the sender.
+</Accordion>
+<Accordion title="Resend API key is not configured">
+  Set the key in Modelence Cloud (step 2), or `MODELENCE_EMAIL_RESEND_API_KEY` locally.
+</Accordion>
+<Accordion title="Emails land in spam">
+  Add the DMARC record, send from a subdomain, and keep a plain-text version in each template.
+</Accordion>
+</Accordions>

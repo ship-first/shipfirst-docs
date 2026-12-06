@@ -1,47 +1,36 @@
 ---
 title: Blog
-description: "Write posts in Sanity. The app renders them on the server, so search engines, AI tools and link previews read them in full."
+description: "Write blog posts in Sanity and publish them at /blog."
 ---
 
-Your blog posts are written in [Sanity](https://www.sanity.io), a hosted content editor. The app
-renders them on the server at `/blog` and `/blog/<slug>`, so search engines, AI tools (ChatGPT,
-Claude, Perplexity) and link previews (Slack, X, LinkedIn) read the full post and its title, description
-and image without running any JavaScript.
+Posts are written in [Sanity](https://www.sanity.io) and shown at `/blog`. Pages are rendered on the
+server, so search engines and link previews see the full post. No Sanity yet? `/blog` just says
+"No posts yet".
 
-| Piece | Where |
-| --- | --- |
-| Sanity connection and queries (server only) | `src/server/shipFirstModules/blog/sanity.ts` |
-| Blog pages | `src/client/pages/blog/` |
-| Meta tags, `sitemap.xml`, `robots.txt` | `src/server/shipFirstModules/seo/` |
-| Public page list (paths, titles) | `src/shared/publicRoutes.ts` |
+## Steps
 
-<Callout title="No Sanity yet?">
-  Leave `SANITY_PROJECT_ID` empty. `/blog` then shows "No posts yet" and the
-  sitemap lists only your other pages. Nothing else changes.
-</Callout>
+<Steps>
+<Step>
 
----
+### Create a Sanity project and Studio
 
-## Step 1: Create a Sanity project and Studio
+The Studio is where you write posts. Create it **outside** your app folder:
 
-The Studio is the editor where you write posts. Create it **outside this repo** (it has its own
-packages), for example next to it:
-
-```
+```bash
 cd ..
 npm create sanity@latest -- --template blog --create-project "My app blog" --dataset production --output-path my-app-studio
 ```
 
-It asks you to log in, creates the project and prints its **Project ID** (a short code such as
-`a1b2c3d4`, not a secret). Keep the dataset **public** (the default): published posts are public
-anyway, and the app then needs no token.
+Note the **Project ID** it prints. Keep the dataset **public** (the default).
 
-## Step 2: Add a short description field
+</Step>
+<Step>
 
-The app shows a short description in the blog list and in link previews. In the Studio, open
-`schemaTypes/postType.ts` and add this field to `fields`:
+### Add a description field
 
-```ts
+In the Studio, open `schemaTypes/postType.ts` and add to `fields`:
+
+```ts title="schemaTypes/postType.ts"
 defineField({
   name: 'excerpt',
   title: 'Description',
@@ -51,56 +40,53 @@ defineField({
 }),
 ```
 
-The app reads `title`, `slug`, `excerpt`, `publishedAt`, `mainImage` and `body`. If your schema
-uses other names, change them in `blog/sanity.ts`.
+</Step>
+<Step>
 
-## Step 3: Run and host the Studio
+### Run and host the Studio
 
-```
+```bash
 cd my-app-studio
 npm run dev      # http://localhost:3333
 npm run deploy   # hosts it at https://<name>.sanity.studio
 ```
 
-Invite your team in [sanity.io/manage](https://www.sanity.io/manage) → **Members**.
+</Step>
+<Step>
 
-## Step 4: Tell the app about your project
+### Connect the app
 
-In [cloud.modelence.com](https://cloud.modelence.com) → your environment → **Application** tab →
-**envConfig**, set:
+[cloud.modelence.com](https://cloud.modelence.com) → your environment → **Application** →
+**envConfig**: set `SANITY_PROJECT_ID`. Leave `SANITY_DATASET` as `production`.
 
-| Name | Value |
-| --- | --- |
-| `SANITY_PROJECT_ID` | your project ID, e.g. `a1b2c3d4` |
-| `SANITY_DATASET` | `production` (the default) |
-| `SANITY_API_TOKEN` | leave **empty** for a public dataset (see Step 7) |
+</Step>
+<Step>
 
-Set them in your local environment too. No CORS setting is needed: only the app's server talks to Sanity.
+### Publish a post
 
-## Step 5: Publish your first post
+In the Studio, create a **Post**: title, slug (**Generate**), description, published date, main
+image (at least 1200×630) and body. Click **Publish**.
 
-In the Studio, create a **Post**: title, slug (click **Generate**), description, published at, main
-image (wide, at least 1200×630, used for link previews) and body. Click **Publish**. Drafts and
-posts with a future **Published at** never appear.
+</Step>
+</Steps>
 
-## Step 6: Check it
+## Test it
 
-1. Open `/blog`. New posts can take up to a minute to appear (Sanity's CDN cache).
-2. View the page source of a post (`Ctrl+U`): the post text is there, and `<head>` holds its
-   `<title>`, `og:title`, `og:description` and `og:image`.
-3. Open `/sitemap.xml`: the post is listed. An unknown slug (`/blog/nope`) returns status 404.
-4. After deploying, paste a post URL into [opengraph.xyz](https://www.opengraph.xyz) to see the preview.
+1. Open `/blog`. New posts can take up to a minute to appear.
+2. Open `/sitemap.xml`: the post is listed.
+3. After deploying, paste a post URL into [opengraph.xyz](https://www.opengraph.xyz) to check the preview.
 
-## Step 7: Private dataset (optional)
+## Problems?
 
-Only if your dataset is **private**: [sanity.io/manage](https://www.sanity.io/manage) → your project →
-**API** → **Tokens** → add a **Viewer** token and put it in `SANITY_API_TOKEN`. It is a secret: never
-put it in a file in `src/`.
-
-## Troubleshooting
-
-| Problem | Fix |
-| --- | --- |
-| `/blog` says "No posts yet" | `SANITY_PROJECT_ID` is empty in this environment, the post is still a draft, or its **Published at** is in the future. |
-| Post page is a 404 | The slug doesn't match, or the post isn't published yet. |
-| Description or image missing | The field names in your schema differ from the ones in `blog/sanity.ts` (Step 2). |
+<Accordions>
+<Accordion title="/blog says No posts yet">
+  `SANITY_PROJECT_ID` is empty, the post is still a draft, or its published date is in the future.
+</Accordion>
+<Accordion title="Description or image missing">
+  Your schema's field names differ from the ones the app reads (`excerpt`, `mainImage`).
+</Accordion>
+<Accordion title="Private dataset">
+  Create a **Viewer** token in [sanity.io/manage](https://www.sanity.io/manage) → **API → Tokens**
+  and set it as `SANITY_API_TOKEN`.
+</Accordion>
+</Accordions>

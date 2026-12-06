@@ -1,466 +1,165 @@
 ---
 title: Stripe
-description: "Sell one-time products and subscriptions with Stripe: products, webhooks, billing portal, test payments and going live."
+description: "Take one-time payments and subscriptions with Stripe."
 ---
 
-SellFirst takes payments through one **payments module**. A "Buy" button links to
-`/buy/<productKey>` (pricing plans do this when you set `productKey` in `site.config.ts`),
-and nothing outside the module touches a provider SDK. Stripe is the first
-of the two providers behind it; the other is [Dodo Payments](/docs/payments/dodo-payments).
-You pick one in `shipfirst.config.ts`.
-
-With Stripe connected you can sell:
-
-- **One-time products**: digital products (ebook, template pack), pre-orders, lifetime deals.
-  Sell as many as you like, each at its own price.
-- **Subscriptions**: monthly, yearly, or both for the same plan, with free trials if you want them.
-
-Buyers pay on Stripe's hosted Checkout page, so card details never touch your server.
-Payments are recorded only from Stripe's signed webhooks, and they appear in the admin
-dashboard (`/dashboard/payments`).
-
-<Callout title="Test first">
-  Do every step below in a Stripe **Sandbox** (or test mode) and make test
-  payments. Only switch to live once the test checklist (Step 10) passes. Going live
-  takes about 10 minutes (Step 11).
-</Callout>
-
-## What lives where
-
-Some things are set in the Stripe dashboard, some in this app. Knowing which saves a lot
-of searching.
-
-| Thing | Where you set it |
-| --- | --- |
-| Products, prices, currency, one-time or recurring, billing interval, trials | **Stripe dashboard** → Product catalog |
-| Which products your site sells, and the buy button for each | **This app**: `src/server/shipfirst.config.ts` → `payments.products` |
-| Payment methods (cards, Apple Pay, Google Pay, Link, iDEAL, UPI, SEPA...) | **Stripe dashboard** → Settings → Payment methods. **No code.** |
-| Tax, receipts, branding, what customers can do in the billing portal | **Stripe dashboard** |
-| Guest or login checkout, success/cancel pages | **This app**: `shipfirst.config.ts` → `payments.checkout` |
-| Promo codes on/off, automatic tax on/off, tax ID collection on/off | **This app**: `shipfirst.config.ts` → `payments.stripe` |
-| Secret key and webhook signing secret | **Modelence Cloud** → Application → envConfig |
-| Test or live | The secret key decides: `sk_test_...` = test, `sk_live_...` = live |
-
-The app links its products to Stripe with a **lookup key**: a short name you give each
-Stripe price, such as `ebook` or `pro-monthly`. You use the same lookup key in test and
-live, so the code never holds Stripe IDs and never changes when you go live.
-
----
+Set `payments.provider: 'stripe'` in `src/server/shipfirst.config.ts`, then follow these steps.
+Do everything in a Stripe **Sandbox** first, then go live.
 
 ## What you need
 
-| Value | Example | Public? | Used by |
-| --- | --- | --- | --- |
-| `STRIPE_SECRET_KEY` | `sk_test_51Ab...` | **Private (secret)** | The server, to create checkouts and billing portal sessions |
-| `STRIPE_WEBHOOK_SECRET` | `whsec_9Xy...` | **Private (secret)** | The server, to prove a webhook really came from Stripe |
+| Value | Where it comes from |
+| --- | --- |
+| `STRIPE_SECRET_KEY` | Stripe → Developers → API keys (`sk_test_...`) |
+| `STRIPE_WEBHOOK_SECRET` | Your webhook endpoint's signing secret (`whsec_...`) |
+| `BILLING_PORTAL_LOGIN_URL` | Optional. The customer portal login link |
 
-No publishable key (`pk_...`) is needed: hosted Checkout runs on Stripe's own page.
-Your site's URL (for the "back to site" links) comes from Modelence
-(`getConfig('_system.site.url')`), so you don't set it here.
+## Steps
 
----
+<Steps>
+<Step>
 
-## Step 1: Create a Stripe account and a Sandbox
+### Create a Sandbox
 
-1. Sign up at [stripe.com](https://stripe.com). You can do everything in this guide
-   before activating the account (activation asks for business and bank details and is
-   only needed to take real money).
-2. Open the account switcher (top left) → **Sandboxes** → **Create sandbox**. Name it,
-   for example `SellFirst test`. A Sandbox is a full, isolated copy of Stripe with fake
-   money. (Older accounts may only show a **Test mode** toggle; that works the same way.)
-3. Make sure the Sandbox is selected (top left) for every step below.
+Sign up at [stripe.com](https://stripe.com). Open the account switcher (top left) → **Sandboxes** →
+**Create sandbox**, and keep it selected for every step.
 
-## Step 2: Choose your payment methods
+</Step>
+<Step>
 
-Payment methods are set **only in the Stripe dashboard**. The app never lists them, so
-turning one on or off changes Checkout immediately, with no deploy.
+### Turn on payment methods
 
-1. Open **Settings** (gear icon) → **Payments** → **Payment methods**.
-2. Turn on what you want to accept. Good defaults: **Cards**, **Apple Pay**,
-   **Google Pay** and **Link**. Add local methods for your buyers' countries (iDEAL,
-   Bancontact, SEPA Direct Debit, UPI and others).
-3. Checkout shows each buyer only the methods that fit their purchase:
-   - **Currency and country.** iDEAL only appears for EUR, for example.
-   - **Mode.** Subscriptions only show methods that can charge again later (cards,
-     wallets, Link, SEPA Direct Debit, ACH and similar). One-time-only methods are hidden
-     on subscription checkouts automatically.
-4. Apple Pay and Google Pay need no domain setup with hosted Checkout. They show on
-   devices that support them.
+**Settings → Payments → Payment methods**. Good defaults: Cards, Apple Pay, Google Pay, Link.
+No code needed: Checkout shows each buyer the methods that fit.
 
-Some methods (bank debits, vouchers) confirm hours or days later. The app handles this:
-the success page says "processing", and the order becomes `paid` when Stripe's webhook
-confirms it.
+</Step>
+<Step>
 
-## Step 3: Create your products and prices
+### Create your products
 
-Create one product in Stripe for everything you sell.
+**Product catalog → Add product**. Pick **One-off** or **Recurring**, set the price, then open
+**more pricing options** and set a **Lookup key** (for example `pro-monthly`). For monthly and
+yearly billing, add two prices to the same product, each with its own lookup key.
 
-1. Open **Product catalog** → **Add product**.
-2. Fill in **Name** (shown on Checkout and receipts), and optionally a description and image.
-3. Under **Pricing**, pick:
-   - **One-off** for a digital product, pre-order or lifetime deal, or
-   - **Recurring** for a subscription, with its **billing period** (monthly, yearly...).
-4. Set the amount and currency.
-5. Open the price's **advanced / more pricing options** and set the **Lookup key**.
-   This must match the key in `src/shared/products.ts`. Use lowercase with dashes, for
-   example `ebook`.
-6. Save. Repeat for every product.
+</Step>
+<Step>
 
-Examples:
+### List the products in the app
 
-| Stripe product | Price | Lookup key |
-| --- | --- | --- |
-| The Ebook | $19 one-off | `ebook` |
-| Template Pack | $9 one-off | `template-pack` |
-| Lifetime access | $149 one-off | `lifetime` |
-| Pro | $12 / month | `pro-monthly` |
-| Pro | $120 / year (second price on the same product) | `pro-yearly` |
+Add each lookup key to `src/shared/products.ts`:
 
-For a plan with monthly and yearly billing, add **two prices to the same Stripe
-product**, each with its own lookup key.
-
-Want a free trial? Set it per price in Stripe (recurring prices → free trial days).
-
-## Step 4: List the products in this app
-
-Products are listed once, in **`src/shared/products.ts`**, which the server (checkout,
-webhook, dashboard) and the pricing table both import:
-
-```ts
+```ts title="src/shared/products.ts"
 export const products = {
-  // key = the Stripe lookup key from Step 3 (same in test and live)
-  'shipfirst-validation': { name: 'SellFirst Validation', mode: 'one_time' },
-  'shipfirst-full':       { name: 'SellFirst Full SaaS',  mode: 'one_time' },
-  // 'template-pack': { name: 'Template Pack',   mode: 'one_time', allowQuantity: true },
-  // 'lifetime':      { name: 'Lifetime access', mode: 'one_time', requireLogin: true },
-  // 'pro-monthly':   { name: 'Pro (monthly)',   mode: 'subscription' },
-  // 'pro-yearly':    { name: 'Pro (yearly)',    mode: 'subscription' },
+  'ebook':       { name: 'The Ebook',     mode: 'one_time' },
+  'pro-monthly': { name: 'Pro (monthly)', mode: 'subscription' },
 };
 ```
 
-Everything in `src/shared/` ships to the browser, so it holds no secrets or download links.
-A product's `deliveryUrl` goes in `src/server/shipfirst.config.ts` → `deliveryUrls`
-(server only):
+`mode` must match the Stripe price (one-off = `one_time`, recurring = `subscription`). Give each
+pricing plan its `productKey` in `src/shared/site.config.ts`. Any other button can link to
+`/buy/<productKey>`. Prices live in Stripe only.
 
-```ts
-const deliveryUrls: Partial<Record<ProductKey, string>> = {
-  'shipfirst-full': 'https://…',
-};
+</Step>
+<Step>
+
+### Copy the secret key
+
+**Developers → API keys** → copy the **Secret key** (`sk_test_...`). A restricted key (`rk_test_...`)
+also works with: Checkout Sessions, Customers, Customer portal **Write**; Prices, Products,
+Subscriptions, Invoices, Charges and Refunds, Balance transactions, Disputes **Read**.
+
+</Step>
+<Step>
+
+### Add the webhook
+
+**Developers → Webhooks → Add endpoint**. URL:
+`https://<your-app-domain>/api/payments/webhook/stripe`. Select these events:
+
+```txt
+checkout.session.completed, checkout.session.async_payment_succeeded,
+checkout.session.async_payment_failed, invoice.paid, invoice.payment_failed,
+customer.subscription.created, customer.subscription.updated, customer.subscription.deleted,
+charge.refunded, charge.dispute.created, charge.dispute.closed
 ```
 
-The rest of the options are in **`src/server/shipfirst.config.ts`** → `payments`:
+Save, then copy the endpoint's **Signing secret** (`whsec_...`).
 
-```ts
-payments: {
-  provider: 'stripe',
+</Step>
+<Step>
 
-  // Works the same for every provider
-  checkout: {
-    requireLogin: false,          // false = guest checkout (default). A product can override it.
-    successPath: '/checkout/success',
-    cancelPath: '/#pricing',
-  },
-  addBuyersToWaitlist: true,      // buyers are added to your waitlist as verified
+### Set up the billing portal
 
-  // Stripe-only options
-  stripe: {
-    allowPromotionCodes: true,    // shows a "promo code" field on Checkout
-    automaticTax: false,          // set true only after Step 8 (Stripe Tax)
-    collectTaxId: false,          // lets business buyers enter a VAT/tax ID
-  },
+**Settings → Billing → Customer portal**. Allow cancel, switch plans, update payment method and
+invoice history. Set the default redirect to `https://<your-app-domain>/billing`. Optional: turn on
+the **Login link** and copy it, so guest buyers can manage their subscription.
 
-  // built from src/shared/products.ts + deliveryUrls, don't edit
-  products: ...,
-},
+</Step>
+<Step>
+
+### Paste the keys in Modelence Cloud
+
+[cloud.modelence.com](https://cloud.modelence.com) → your environment → **Application** →
+**envConfig**: set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and, if you have it,
+`BILLING_PORTAL_LOGIN_URL`. Changes apply in about 10 seconds.
+
+</Step>
+</Steps>
+
+Optional, in the Stripe dashboard: receipts (**Settings → Customer emails**), branding
+(**Settings → Branding**), tax (**Settings → Tax**, then `payments.stripe.automaticTax: true`) and
+promo codes (**Product catalog → Coupons**).
+
+## Test locally
+
+Stripe can't reach `localhost`, so forward webhooks with the [Stripe CLI](https://docs.stripe.com/stripe-cli):
+
+```bash
+stripe login
+stripe listen --all-snapshot --forward-to localhost:3000/api/payments/webhook/stripe
+stripe listen --print-secret   # put this whsec_... in STRIPE_WEBHOOK_SECRET
 ```
 
-| Option | What it does |
-| --- | --- |
-| `mode` | `'one_time'` or `'subscription'`. Must match the Stripe price (one-off or recurring). |
-| `deliveryUrls` (server config) | Optional, one-time products only. A plain link emailed to the buyer (via Resend) once the payment succeeds. Use it for download links. |
-| `allowQuantity` | Optional. The buyer can choose how many to buy (for example team seats). |
-| `requireLogin` | Optional. Overrides `checkout.requireLogin` for this product. Guests are sent to log in first. |
+Use the environment your local app is connected to. Events should show `[200]`.
 
-The boilerplate ships with two products, `shipfirst-validation` and `shipfirst-full`,
-wired to the pricing table (`productKey` on each plan in `src/client/config/site.config.ts`).
-Replace them with yours, and give each pricing plan the matching `productKey`. It is typed
-from `src/shared/products.ts`, so a typo or a removed product fails `npx tsc --noEmit`. Any
-other "Buy" button just links to `/buy/<productKey>`.
+## Test it
 
-Prices and currency are **not** in this file. Stripe is the single source of truth for
-what something costs, so change a price in Stripe, not here.
+Use any future expiry date, any CVC and any postal code.
 
-## Step 5: Copy the secret key
-
-1. Open **Developers** → **API keys** (bottom left, or search "API keys").
-2. Under **Standard keys**, reveal and copy the **Secret key** (`sk_test_...`).
-   This is `STRIPE_SECRET_KEY`.
-
-Optional, safer: create a **restricted key** instead (**Create restricted key**) with only:
-
-| Resource | Permission |
-| --- | --- |
-| Checkout Sessions | Write |
-| Customers | Write |
-| Customer portal (Billing portal sessions) | Write |
-| Prices | Read |
-| Products | Read |
-| Subscriptions | Read |
-| Invoices | Read |
-| Charges and Refunds | Read |
-| Balance transactions | Read (for the Stripe fee and net amount) |
-| Disputes | Read |
-
-A restricted key starts with `rk_test_` and works the same way.
-
-## Step 6: Add the webhook endpoint
-
-Stripe tells your app about payments through webhooks. Without this step, Checkout works
-but no payment is ever recorded.
-
-1. Open **Developers** → **Webhooks** → **Add endpoint** (newer dashboards: **Workbench →
-   Webhooks → Add destination**, then pick **Webhook endpoint**).
-2. **Endpoint URL**: `https://<your-app-domain>/api/payments/webhook/stripe`
-3. **Events to send**: select exactly these:
-   - `checkout.session.completed`
-   - `checkout.session.async_payment_succeeded`
-   - `checkout.session.async_payment_failed`
-   - `invoice.paid`
-   - `invoice.payment_failed`
-   - `customer.subscription.created`
-   - `customer.subscription.updated`
-   - `customer.subscription.deleted`
-   - `charge.refunded`
-   - `charge.dispute.created`
-   - `charge.dispute.closed`
-4. Save, open the endpoint, and reveal the **Signing secret** (`whsec_...`). This is
-   `STRIPE_WEBHOOK_SECRET`.
-
-Each endpoint has its own signing secret. Test and live endpoints are separate, and so is
-the Stripe CLI (Step 9).
-
-## Step 7: Set up the customer billing portal
-
-Subscribers manage their subscription (cancel, switch monthly/yearly, update their card,
-download invoices) in Stripe's billing portal. The app opens it with one click from
-**Manage subscription**.
-
-1. Open **Settings** → **Billing** → **Customer portal**.
-2. Turn on what customers may do: **Cancel subscriptions** (choose at the end of the
-   period or immediately), **Switch plans** (add your Pro product so they can move between
-   monthly and yearly), **Update payment methods**, **Invoice history**.
-3. Set **Default redirect link** to `https://<your-app-domain>/billing`.
-4. Turn on the **Login link** (in the same page, often under "Customer portal link") and copy
-   it (`https://billing.stripe.com/p/login/...`). Guest buyers sign in there with the email
-   they paid with, using a one-time code Stripe emails them. Test and live have different links.
-5. Save.
-6. Optional: **Settings** → **Billing** → **Subscriptions and emails** → include a link to the
-   customer portal in Stripe's subscription emails.
-
-Put the login link in Modelence Cloud → **Application** → **envConfig** →
-`BILLING_PORTAL_LOGIN_URL` (public, not a secret). Leave it empty to hide it.
-
-How buyers reach it in the app:
-
-- **Signed in**: `/billing` → **Manage subscription** → the portal opens directly.
-- **Guest buyer**: `/billing` → **Open the billing portal** → Stripe's login page. Stripe checks
-  the email, so the app sends no emails and stores no tokens for this.
-
-## Step 8: Emails, branding and tax (optional but recommended)
-
-- **Receipts**: **Settings** → **Customer emails** → turn on **Successful payments**
-  and **Refunds**. Stripe sends the receipts, so the app doesn't have to.
-- **Branding**: **Settings** → **Branding**: logo, icon, colors. Applies to Checkout,
-  the portal and receipts.
-- **Public business details**: **Settings** → **Business** → **Public details**: the name and
-  support email buyers see.
-- **Tax**: **Settings** → **Tax** → set your origin address and registrations, then set
-  `payments.stripe.automaticTax: true` in `shipfirst.config.ts`. Selling to businesses in
-  the EU? Also set `collectTaxId: true` so they can enter their VAT ID on Checkout. It
-  is stored with the payment.
-- **Promo codes**: **Product catalog** → **Coupons** → create a coupon, then a
-  customer-facing **promotion code** for it. They work on Checkout when
-  `payments.stripe.allowPromotionCodes: true`. The discount is recorded on each payment.
-- **Invoices for one-time purchases** (optional): buyers always get a receipt link.
-  A full invoice PDF for one-time purchases needs Stripe invoicing, which Stripe charges an
-  extra fee for. Subscriptions always get invoices.
-
-## Step 9: Put the keys in Modelence Cloud
-
-The two keys are declared in **`src/server/shipFirstModules/config/index.ts`**:
-
-```ts
-STRIPE_SECRET_KEY: { type: 'secret', default: '', isPublic: false },
-STRIPE_WEBHOOK_SECRET: { type: 'secret', default: '', isPublic: false },
-```
-
-Never paste real keys into `default`, because that commits them to git. Set them in the cloud:
-
-1. Go to [cloud.modelence.com](https://cloud.modelence.com) and select your environment.
-2. Open the **Application** tab → **envConfig**.
-3. Paste `STRIPE_SECRET_KEY` (Step 5) and `STRIPE_WEBHOOK_SECRET` (Step 6). Save.
-
-Changes reach the running app within about 10 seconds.
-
-### Local development with the Stripe CLI
-
-Stripe can't reach `localhost`, so locally the Stripe CLI forwards webhooks to you.
-
-1. Install the [Stripe CLI](https://docs.stripe.com/stripe-cli) (Windows: `scoop install stripe`,
-   macOS: `brew install stripe/stripe-cli/stripe`).
-2. `stripe login` and pick your Sandbox.
-3. Start forwarding (use your local port). Newer CLI versions make you choose the events;
-   `--all-snapshot` sends all of them, and the app ignores the ones it doesn't use:
-   ```bash
-   stripe listen --all-snapshot --forward-to localhost:3000/api/payments/webhook/stripe
-   ```
-4. Set the CLI's signing secret in Modelence Cloud. It differs from the dashboard
-   endpoint's secret (Step 6), and it stays the same each time you run `stripe listen`.
-   1. Print it (also shown when `stripe listen` starts):
-      ```bash
-      stripe listen --print-secret
-      ```
-   2. Copy the `whsec_...` value.
-   3. In [cloud.modelence.com](https://cloud.modelence.com), select the environment your local
-      app is connected to (`MODELENCE_ENVIRONMENT_ID` in `.modelence.env`) → **Application**
-      tab → **envConfig**, paste it into `STRIPE_WEBHOOK_SECRET`, and save.
-   4. Wait about 10 seconds. Each forwarded event should now show `[200]` in the CLI window.
-      `[400]` means the secret still doesn't match.
-5. Fire test events without clicking through Checkout:
-   ```bash
-   stripe trigger checkout.session.completed
-   stripe trigger invoice.paid
-   ```
-
-## Step 10: Make test payments
-
-In the Sandbox, use these cards with **any future expiry date, any CVC and any postal code**:
-
-| Card number | What happens |
+| Card | Result |
 | --- | --- |
 | `4242 4242 4242 4242` | Succeeds |
-| `4000 0025 0000 3155` | Asks for 3D Secure authentication, then succeeds |
+| `4000 0025 0000 3155` | Asks for 3D Secure, then succeeds |
 | `4000 0000 0000 0002` | Declined |
-| `4000 0000 0000 9995` | Declined: insufficient funds |
-| `4000 0000 0000 0341` | Saved fine, but later charges fail (tests failed subscription renewals) |
-| `4000 0000 0000 0259` | Succeeds, then the buyer opens a dispute (chargeback) |
+| `4000 0000 0000 0341` | Later subscription charges fail |
 
-Run through this checklist:
+1. Buy a one-time product. The success page says "paid" and `/dashboard/payments` shows the order.
+2. Subscribe. **Manage subscription** on `/billing` opens the portal.
+3. Refund a payment in Stripe. It shows as `refunded` in the dashboard.
+4. In **Developers → Webhooks**, every delivery shows `200`.
 
-- [ ] **One-time, guest**: buy a one-time product with `4242...`. The success page shows
-      "paid". `/dashboard/payments` has a `paid` row. The buyer is in the waitlist marked
-      verified with a **Paid** badge. If the product has a `deliveryUrl`, the email arrives.
-- [ ] **Several products**: buy two different one-time products and check that each charged its own price.
-- [ ] **Login required**: a `requireLogin` product sends a logged-out visitor to log in, then on to Checkout.
-- [ ] **3D Secure**: `4000 0025 0000 3155` completes after the auth popup.
-- [ ] **Declined**: `4000 0000 0000 0002` shows an error on Checkout, and no paid row is created.
-- [ ] **Subscription**: subscribe with `4242...`. The row shows `active`. **Manage subscription** opens the portal.
-- [ ] **Renewal**: in Stripe, open the subscription → **Run simulation** (a test clock) and
-      advance a month. The row's period end moves forward.
-- [ ] **Cancel**: cancel in the portal. The row becomes `canceled` (at period end, if you chose that).
-- [ ] **Guest portal**: as a logged-out visitor, open `/billing` → **Open the billing portal**, sign in with the email you paid with, and the portal shows your subscription.
-- [ ] **Refund**: in Stripe, open the payment → **Refund**. The row becomes `refunded`.
-      Refund only part of another payment, and it becomes `partially_refunded`.
-- [ ] **Admin cancels in Stripe**: open a subscription in the Stripe dashboard → **Cancel
-      subscription**. Try "immediately" and "at period end" on two subscriptions. The rows in
-      `/dashboard/payments` update on their own.
-- [ ] **Refund a subscription charge**: the payment becomes `refunded`, and the subscription
-      stays active. Refunding never cancels; cancel it separately if you want it to end.
-- [ ] **Failed renewal**: subscribe with `4000 0000 0000 0341`, then advance the test clock. The
-      subscription becomes `past_due` and a `failed` payment appears.
-- [ ] **Dispute**: pay with `4000 0000 0000 0259`. The payment becomes `disputed`. In Stripe, respond
-      to the dispute with the test evidence to see it close as won (`paid`) or lost (`dispute_lost`).
-- [ ] **Promo code**: create a test promotion code (Step 8) and use it on Checkout. The payment shows the discount.
-- [ ] **Dashboard counts**: **Paid orders** counts each one-time order and each subscription started once
-      (renewals don't add orders). **Active subscriptions** matches the active rows. Revenue and MRR are
-      read in Stripe's own dashboard (linked under the cards).
-- [ ] **Webhooks**: in **Developers → Webhooks → your endpoint**, every delivery shows `200`.
-- [ ] **Payment methods**: turn a method off in Step 2's settings and reload Checkout. It is gone.
+## Go live
 
-The payments dashboard shows a **TEST MODE** badge while a `sk_test_` key is set.
+1. **Activate payments** in Stripe (business and bank details), then switch to live mode.
+2. Recreate your products with the **same lookup keys** (or use **Copy to live mode**).
+3. Redo payment methods, billing portal and optional settings in live.
+4. Add the live webhook endpoint (same URL and events) and copy its secret.
+5. In your production environment, set the live `STRIPE_SECRET_KEY` (`sk_live_...`) and
+   `STRIPE_WEBHOOK_SECRET`.
+6. Make one small real purchase, then refund it. No code changes needed.
 
-## Step 11: Go live
+## Problems?
 
-1. **Activate your account**: Stripe dashboard → **Activate payments**. Add business details
-   and a bank account.
-2. Switch from the Sandbox to your **live** account (top left).
-3. **Recreate your products and prices** in live (Step 3) with the **same lookup keys**.
-   (Stripe can copy products from a Sandbox/test mode: open a product → **Copy to live
-   mode**. Check that the lookup keys came across.)
-4. Redo **Step 2** (payment methods), **Step 7** (billing portal) and **Step 8**
-   (emails, branding, tax) in live. Those settings are separate per mode.
-5. **Add the live webhook endpoint** (Step 6) with the same URL and events. Copy its new signing secret.
-6. Copy the **live secret key** (`sk_live_...` or `rk_live_...`).
-7. In Modelence Cloud (your production environment), replace `STRIPE_SECRET_KEY` and
-   `STRIPE_WEBHOOK_SECRET` with the live values.
-8. Make **one real, small purchase** with your own card, check it appears in the dashboard
-   (the TEST MODE badge is gone), then refund it in Stripe.
-
-No code changes are needed: the lookup keys are the same, and only the two secrets changed.
-
----
-
-## Test and live data, and the Resync button
-
-**Test and live rows are kept apart.** Every payment and subscription row records whether it was
-made with test or live keys. The dashboard, the waitlist's Paid badge and `hasPurchased()` only see
-rows of the mode your current key belongs to. So after going live the dashboard starts clean, and a
-test purchase never unlocks anything for real. Test rows stay in the database, hidden. Rows saved
-before this existed count as test.
-
-**Resync fills in missed webhooks.** If your endpoint was down, an event type wasn't selected, or a
-deploy happened at the wrong moment, some payments never reach the app. A daily job re-reads the
-last 7 days from Stripe and fills them in. The **Resync** button on `/dashboard/payments` does
-the same for the last 30 days. It also re-reads every subscription that still gives access, so a
-missed cancellation ends access. It uses your existing API key, and it goes through the same code
-as webhooks: a refund is never undone, and fulfillment (waitlist, delivery email, `onPaid`) still
-runs once per paid payment, late for a payment whose webhook was missed.
-
-## Troubleshooting
-
-| What you see | Likely cause |
-| --- | --- |
-| "No price found for lookup key `x`" | The Stripe price has no lookup key, a different one, or lives in the other mode (test vs live). Check Step 3 in the mode your key belongs to. |
-| Checkout opens, but no payment shows in the dashboard | Webhooks aren't arriving. Check that the endpoint URL is right, all 11 events from Step 6 are selected, and look at the delivery log in Stripe → Webhooks. Locally, is `stripe listen` running? Once fixed, press **Resync** on `/dashboard/payments` to fill in what was missed. |
-| Test payments disappeared from the dashboard | You switched to a live key: the dashboard only shows rows of the current mode. Switch back to the test key to see them. |
-| Webhook deliveries fail with `400` | Signature check failed: `STRIPE_WEBHOOK_SECRET` is from another endpoint, from the CLI instead of the dashboard (or the other way round), or from the other mode. |
-| A payment method doesn't show on Checkout | It's off in Settings → Payment methods, doesn't support the price's currency or the buyer's country, or doesn't support subscriptions. |
-| "Mode mismatch" error creating a checkout | The product's `mode` in `src/shared/products.ts` doesn't match the Stripe price (one-off vs recurring). |
-| Manage subscription says "no subscription found" | The signed-in account's email differs from the one used at Checkout, or the purchase hasn't been linked yet (purchases link only to **verified** emails). |
-| Payment stuck on "processing" | A delayed method (bank debit). It becomes `paid` or `failed` when Stripe sends `checkout.session.async_payment_*`. |
-| Everything works in test, nothing in live | Something from Step 11 was missed: live prices with the lookup keys, the live webhook endpoint, or the live keys in the **production** environment. |
-
-## Switching to Dodo Payments
-
-Feature code calls only the payments module, so switching is a config change: set
-`payments.provider = 'dodo'` and follow [Dodo Payments](/docs/payments/dodo-payments). The `payments.stripe` options
-(promo codes, automatic tax, tax ID) only apply to Stripe. Dodo is a Merchant of Record: it
-calculates and pays sales tax for you.
-
-## Using only Stripe (remove Dodo)
-
-1. Delete `src/server/shipFirstModules/payments/providers/dodo.ts`.
-2. In `payments/providers/index.ts`, remove the Dodo import and its `case`.
-3. In `shipfirst.config.ts`, delete the `dodo: { ... }` block.
-4. In `config/index.ts`, delete `DODO_API_KEY`, `DODO_WEBHOOK_SECRET` and `DODO_MODE`.
-5. In `payments/types.ts`, change `ProviderName` to `'stripe'`.
-6. `pnpm remove dodopayments` and delete `setup/DodoPayments.md`.
-7. Run `npx tsc --noEmit`. It points at anything left over.
-
-## Where the code is
-
-| File | What it does |
-| --- | --- |
-| `src/server/shipFirstModules/config/index.ts` | All env values, including `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` |
-| `src/shared/products.ts` | The products catalog, shared by the server and the pricing table (public) |
-| `src/server/shipfirst.config.ts` | `payments`: provider, checkout options, server-only `deliveryUrls` |
-| `src/server/shipFirstModules/payments/provider.ts` | The `PaymentProvider` interface every provider implements |
-| `src/server/shipFirstModules/payments/providers/stripe.ts` | The Stripe adapter (the only file that imports `stripe`) |
-| `src/server/shipFirstModules/payments/index.ts` | Checkout, billing portal, the webhook route `/api/payments/webhook/:provider`, `hasPurchased()` |
-| `src/server/shipFirstModules/payments/webhook.ts` | Applies each webhook event to the database, and runs fulfillment once per paid payment |
-| `src/server/shipFirstModules/payments/db.mongo.ts` | The `payments`, `subscriptions` and `paymentEvents` stores |
-| `src/server/shipFirstModules/payments/emails.ts` | The delivery email |
-| `src/server/shipFirstModules/payments/admin.ts` | The dashboard's payments list and stats |
-| `src/client/pages/payments/` | `/buy/:productKey`, `/checkout/success`, `/billing` |
-| `src/client/pages/dashboard/sections/payments/` | The dashboard's Payments section |
-
+<Accordions>
+<Accordion title="No price found for lookup key">
+  The price has no lookup key, a different one, or it's in the other mode (test vs live).
+</Accordion>
+<Accordion title="Checkout works but no payment shows in the dashboard">
+  Webhooks aren't arriving. Check the URL, all 11 events, and Stripe's delivery log. Locally, is
+  `stripe listen` running? Then press **Resync** on `/dashboard/payments`.
+</Accordion>
+<Accordion title="Webhook deliveries fail with 400">
+  `STRIPE_WEBHOOK_SECRET` is from another endpoint, the other mode, or the CLI instead of the
+  dashboard (or the other way round).
+</Accordion>
+</Accordions>

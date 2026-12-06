@@ -16,27 +16,24 @@ pnpm lint
 
 Pages are MDX files in `content/docs/`. The sidebar order is set in each folder's `meta.json`.
 
-| Page | File | Copied from (app repo) |
-| --- | --- | --- |
-| Introduction | `content/docs/index.mdx` | |
-| Getting started | `content/docs/getting-started.mdx` | |
-| Payments overview | `content/docs/payments/index.mdx` | |
-| Stripe | `content/docs/payments/stripe.mdx` | `setup/Stripe.md` |
-| Dodo Payments | `content/docs/payments/dodo-payments.mdx` | `setup/DodoPayments.md` |
-| Email | `content/docs/email.mdx` | `setup/Email.md` |
-| Analytics | `content/docs/analytics.mdx` | `setup/PostHogAnalytics.md` |
-| Blog | `content/docs/blog.mdx` | `setup/Sanity.md` |
+The site holds only **setup guides** for buyers: `index`, `getting-started`, `payments/` (overview,
+`stripe`, `dodo-payments`), `email`, `analytics`, `blog`. Short, steps only: what you need, steps,
+test it, go live (payments), problems. No internals.
 
-The app repo's `setup/*.md` guides are the source for these pages. When a guide changes,
-update its page here by hand (the two are not synced automatically).
+Architecture docs for AI coding agents are not on this site: they ship in the app repo
+(`AGENTS.md` and `agent-docs/`).
+
+The app repo's `setup/*.md` files are the long reference versions. These pages are shorter and are
+not synced automatically: when the app changes, update the matching page here by hand.
 
 MDX tips:
 
 - Quote `description` in the frontmatter if it contains a colon.
 - In prose, escape `{`, `}` and a `<` before a letter (`\{`, `\}`, `\<`). Inside `inline code`
   and code blocks no escaping is needed.
-- Link to other pages with absolute docs paths, such as `/docs/payments/stripe#step-6-add-the-webhook-endpoint`.
-- Components available without imports: `<Callout>`, `<Cards>` / `<Card>`.
+- Link to other pages with absolute docs paths, such as `/docs/payments/stripe#add-the-webhook`.
+- Components available without imports: `<Callout>`, `<Cards>`/`<Card>`, `<Steps>`/`<Step>`,
+  `<Accordions>`/`<Accordion>`, `<Tabs>`/`<Tab>` (registered in `src/components/mdx.tsx`).
 
 ## Static export rules
 

@@ -1,4 +1,12 @@
 {
   "title": "SellFirst",
-  "pages": ["index", "getting-started", "---Features---", "payments", "email", "analytics", "blog"]
+  "pages": [
+    "index",
+    "---Setup guides---",
+    "getting-started",
+    "payments",
+    "email",
+    "analytics",
+    "blog"
+  ]
 }
