@@ -1,0 +1,376 @@
+---
+title: Dodo Payments
+description: "Sell one-time products and subscriptions with Dodo Payments, a Merchant of Record that handles sales tax for you."
+---
+
+SellFirst takes payments through one **payments module**. A "Buy" button links to
+`/buy/<productKey>` (pricing plans do this when you set `productKey` in `site.config.ts`),
+and nothing outside the module touches a provider SDK. Dodo Payments is one of the two
+providers behind it (the other is [Stripe](/docs/payments/stripe)). You pick one in
+`shipfirst.config.ts`.
+
+With Dodo connected you can sell:
+
+- **One-time products**: digital products (ebook, template pack), pre-orders, lifetime deals.
+- **Subscriptions**: monthly, yearly, or both for the same plan, with free trials if you want them.
+
+**Dodo is a Merchant of Record.** Dodo is the legal seller: it calculates, collects and pays
+sales tax / VAT in every country for you, and handles chargebacks. You receive payouts. This is
+the main reason to choose Dodo over Stripe when you sell worldwide as a solo developer.
+
+Buyers pay on Dodo's hosted checkout page, so card details never touch your server.
+Payments are recorded only from Dodo's signed webhooks, and they appear in the admin
+dashboard (`/dashboard/payments`).
+
+<Callout title="Test first">
+  Do every step below in **Test Mode** and make test payments. Only switch to
+  live once the test checklist (Step 9) passes. Going live takes about 15 minutes (Step 10).
+</Callout>
+
+## What lives where
+
+| Thing | Where you set it |
+| --- | --- |
+| Products, prices, currency, one-time or subscription, billing interval, trials | **Dodo dashboard** → Products |
+| Which products your site sells, and the buy button for each | **This app**: `src/shared/products.ts` |
+| Which Dodo product each of your products is (test and live IDs) | **This app**: `src/server/shipfirst.config.ts` → `payments.dodo.productIds` |
+| Payment methods, tax, receipts | **Dodo** handles them. No code. |
+| Branding, discount codes, customer portal | **Dodo dashboard** |
+| Guest or login checkout, success/cancel pages | **This app**: `shipfirst.config.ts` → `payments.checkout` |
+| API key and webhook signing secret | **Modelence Cloud** → Application → envConfig |
+| Test or live | The API key's prefix when it has one (`dodo_test_...` / `dodo_live_...`), otherwise `DODO_MODE` (`test` or `live`) in Modelence Cloud |
+
+Stripe has "lookup keys" so the code never holds Stripe IDs. Dodo doesn't, and its product IDs
+(`pdt_...`) are different in test and live mode. So the app keeps a small map from your product
+key to the Dodo IDs. Product IDs are not secrets, so they live in code.
+
+---
+
+## What you need
+
+| Value | Example | Public? | Used by |
+| --- | --- | --- | --- |
+| `DODO_API_KEY` | `dodo_test_Ab12...` | **Private (secret)** | The server, to create checkouts and customer portal sessions |
+| `DODO_WEBHOOK_SECRET` | `whsec_9Xy...` | **Private (secret)** | The server, to prove a webhook really came from Dodo |
+| `DODO_MODE` | `test` | Server only, not secret | Which mode the key belongs to. Only read when the key has no `dodo_test_` / `dodo_live_` prefix. Default `test`; anything other than `live` means test. |
+
+Dodo has no publishable key: checkout runs on Dodo's own page. Your site's URL (for the
+"back to site" links) comes from Modelence (`getConfig('_system.site.url')`).
+
+---
+
+## Step 1: Create a Dodo Payments account
+
+1. Sign up at [dodopayments.com](https://dodopayments.com).
+2. Make sure **Test Mode** is selected (the mode switch in the dashboard). Test mode and live mode
+   share nothing: keys, products, customers and webhooks are all separate.
+3. You can do everything in this guide before business verification (KYC). Verification is only
+   needed to take real money (Step 10).
+
+## Step 2: Create your products
+
+Create one Dodo product for everything you sell.
+
+1. Open **Products** → **Create product**.
+2. Fill in **Name** (shown on checkout and receipts), and optionally a description and image.
+3. Pick the pricing type:
+   - **One-time** for a digital product, pre-order or lifetime deal, or
+   - **Subscription** with its **billing period** (monthly, yearly...) and optional **trial days**.
+4. Set the price and currency. Save.
+5. Copy the product's ID (`pdt_...`). You need it in Step 3.
+
+For a plan with monthly and yearly billing, create **two products** (for example "Pro monthly" and
+"Pro yearly"). Each gets its own ID and its own key in the app.
+
+Examples:
+
+| Dodo product | Price | Key in the app |
+| --- | --- | --- |
+| The Ebook | $19 one-time | `ebook` |
+| Lifetime access | $149 one-time | `lifetime` |
+| Pro monthly | $12 / month | `pro-monthly` |
+| Pro yearly | $120 / year | `pro-yearly` |
+
+## Step 3: List the products in this app
+
+Products are listed once, in **`src/shared/products.ts`**, which the server and the pricing table
+both import:
+
+```ts
+export const products = {
+  'shipfirst-validation': { name: 'SellFirst Validation', mode: 'one_time' },
+  'shipfirst-full':       { name: 'SellFirst Full SaaS',  mode: 'one_time' },
+  // 'pro-monthly': { name: 'Pro (monthly)', mode: 'subscription' },
+  // 'pro-yearly':  { name: 'Pro (yearly)',  mode: 'subscription' },
+};
+```
+
+Then pick Dodo and map each key to its Dodo product IDs in
+**`src/server/shipfirst.config.ts`** → `payments`:
+
+```ts
+payments: {
+  provider: 'dodo',
+
+  // Works the same for every provider
+  checkout: {
+    requireLogin: false,          // false = guest checkout (default). A product can override it.
+    successPath: '/checkout/success',
+    cancelPath: '/#pricing',
+  },
+  addBuyersToWaitlist: true,      // buyers are added to your waitlist as verified
+
+  // Dodo-only options: delete if you don't use Dodo
+  dodo: {
+    // test = the ID from Test Mode, live = the ID from Live Mode (Step 10)
+    productIds: {
+      'shipfirst-validation': { test: 'pdt_abc...', live: '' },
+      'shipfirst-full':       { test: 'pdt_def...', live: '' },
+    },
+  },
+  ...
+},
+```
+
+Each key must be one from `src/shared/products.ts` (a typo is a type error). Leave `live` empty
+until Step 10. If a product has no ID for the current mode, its buy button shows a clear error
+instead of opening checkout. If `mode` doesn't match the Dodo product (one-time vs subscription),
+checkout fails with a "Mode mismatch" error.
+
+| Option | What it does |
+| --- | --- |
+| `mode` | `'one_time'` or `'subscription'`. Must match the Dodo product. |
+| `deliveryUrls` (server config) | Optional, one-time products only. A link emailed to the buyer (via Resend) once the payment succeeds. |
+| `allowQuantity` | Optional. Stripe only: Dodo's checkout has no quantity picker, so with Dodo the quantity is always 1. |
+| `requireLogin` | Optional. Overrides `checkout.requireLogin` for this product. |
+
+Prices and currency are **not** in code. Change a price in Dodo, not here.
+
+## Step 4: Copy the API key
+
+1. Open **Developer** → **API Keys** → **Add API key** (in Test Mode).
+2. Copy the key (`dodo_test_...`). It is shown once. This is `DODO_API_KEY`.
+
+## Step 5: Add the webhook endpoint
+
+Dodo tells your app about payments through webhooks. Without this step, checkout works but no
+payment is ever recorded.
+
+<Callout title="Developing on localhost?">
+  Skip this step for now. Dodo only accepts `https://` endpoint URLs,
+  so `http://localhost` can't be added here. Locally, the Dodo CLI creates its own HTTPS endpoint
+  and forwards events to you: see **Local development with the Dodo CLI** in Step 8. Come back to
+  this step when your app is deployed (your Modelence Cloud URL is already HTTPS).
+</Callout>
+
+1. Open **Developer** → **Webhooks** → **Add endpoint** (Create Webhook).
+2. **Endpoint URL**: `https://<your-app-domain>/api/payments/webhook/dodo`
+3. **Events to send**: select these:
+   - `payment.succeeded`, `payment.failed`, `payment.processing`, `payment.cancelled`
+   - `subscription.active`, `subscription.updated`, `subscription.renewed`,
+     `subscription.plan_changed`, `subscription.on_hold`, `subscription.past_due`,
+     `subscription.paused`, `subscription.unpaused`, `subscription.cancelled`,
+     `subscription.expired`, `subscription.failed`
+   - `refund.succeeded`
+   - `dispute.opened`, `dispute.won`, `dispute.lost`, `dispute.accepted`, `dispute.cancelled`,
+     `dispute.expired`
+
+   How they are stored: `on_hold` (a failed renewal that waits for a new card) becomes `unpaid`
+   and ends access; `past_due` (inside a grace period, if you set one) keeps access. A dispute
+   that is `cancelled` counts as won; `accepted` or `expired` counts as lost.
+4. Save, open the endpoint, and copy its **Signing secret** (`whsec_...`). This is
+   `DODO_WEBHOOK_SECRET`.
+
+Test and live endpoints are separate, each with its own secret.
+
+## Step 6: Customer portal
+
+Subscribers manage their subscription (cancel, update their card, download invoices) in Dodo's
+hosted customer portal. The app opens it with one click from **Manage subscription** on `/billing`.
+
+1. In the Dodo dashboard, review the customer portal settings (what customers may do, for example
+   pausing).
+2. Optional: to let customers switch between monthly and yearly in the portal, put both products in
+   a **product collection**.
+3. Optional, for guest buyers: if Dodo gives you a portal login link for your business, put it in
+   Modelence Cloud → **Application** → **envConfig** → `BILLING_PORTAL_LOGIN_URL` (public, not a
+   secret). Leave it empty to hide the link on `/billing`.
+
+## Step 7: Branding, discounts and receipts (optional)
+
+- **Branding**: **Settings** → **Business**: name, logo and colors shown on checkout and receipts.
+- **Discount codes**: **Discounts** → create a code. Buyers enter it on checkout.
+- **Receipts and invoices**: Dodo emails them, so the app doesn't have to.
+- **Tax**: nothing to do. Dodo, as Merchant of Record, calculates and pays it. The tax is recorded
+  on each payment.
+
+## Step 8: Put the keys in Modelence Cloud
+
+The values are declared in **`src/server/shipFirstModules/config/index.ts`**:
+
+```ts
+DODO_API_KEY: { type: 'secret', default: '', isPublic: false },
+DODO_WEBHOOK_SECRET: { type: 'secret', default: '', isPublic: false },
+DODO_MODE: { type: 'string', default: 'test', isPublic: false },
+```
+
+Never paste real keys into `default`, because that commits them to git. Set them in the cloud:
+
+1. Go to [cloud.modelence.com](https://cloud.modelence.com) and select your environment.
+2. Open the **Application** tab → **envConfig**.
+3. Paste `DODO_API_KEY` (Step 4) and `DODO_WEBHOOK_SECRET` (Step 5). If your key doesn't start
+   with `dodo_test_` or `dodo_live_`, leave `DODO_MODE` as `test` (set it to `live` in Step 10). Save.
+
+Changes reach the running app within about 10 seconds.
+
+### Local development with the Dodo CLI
+
+Dodo can't reach `localhost`, so locally the Dodo CLI forwards webhooks to you.
+
+1. Make sure `payments.provider` is `'dodo'` in `shipfirst.config.ts`. Otherwise the route answers
+   `404 Provider "dodo" is not active` and every forwarded event fails.
+2. Install it: `npm i -g dodopayments-cli@latest`
+3. Sign the CLI in with a **test API key that has webhook permissions**. The browser sign-in
+   (`dodo login`) may not grant them, and then `dodo wh listen` stops at once with
+   `403 ... Required: webhooks:read`. In Test Mode, open **Developer → API Keys**, create a key
+   with **Select all → Write** (the same kind of key as Step 4; you can reuse that one), then:
+   ```bash
+   dodo logout
+   dodo login <your-test-api-key> test
+   ```
+   The listener only works in test mode.
+4. Forward webhooks (use your local port):
+   ```bash
+   dodo wh listen http://localhost:3000/api/payments/webhook/dodo
+   ```
+   The first time, the CLI creates a webhook endpoint for its relay server in
+   **Developer → Webhooks**.
+5. Open that CLI endpoint in **Developer → Webhooks** and copy its **Signing secret** into
+   `DODO_WEBHOOK_SECRET` in the environment your local app is connected to
+   (`MODELENCE_ENVIRONMENT_ID` in `.modelence.env`). Make sure it subscribes to the events in Step 5.
+6. Make a test payment (Step 9). The CLI logs each event and your app's response (`200` = recorded).
+
+`dodo wh trigger` does **not** work with this app: its mock events are unsigned, and the app
+always checks signatures, so they are answered with `400`. Use real test payments instead.
+
+The relay re-sends the JSON body, so very rarely a signature check fails because of it. That is the
+relay, not your code. To test with a public URL instead, run a tunnel such as `ngrok http 3000` and
+add it as a webhook endpoint in Step 5.
+
+## Step 9: Make test payments
+
+In Test Mode, use these cards with expiry **06/32** and CVC **123**:
+
+| Card number | What happens |
+| --- | --- |
+| `4242 4242 4242 4242` | Succeeds |
+| `4000 0000 0000 0002` | Declined |
+| `4000 0000 0000 9995` | Declined: insufficient funds |
+| `4000 0000 0000 0341` | Succeeds now, fails at the next subscription charge |
+
+UPI (country India, currency INR): `success@upi` succeeds, `failure@upi` fails.
+
+Run through this checklist:
+
+- [ ] **One-time, guest**: buy a one-time product with `4242...`. The success page shows "paid".
+      `/dashboard/payments` has a `paid` row with the tax recorded. The buyer is in the waitlist
+      marked verified with a **Paid** badge. If the product has a `deliveryUrl`, the email arrives.
+- [ ] **Login required**: a `requireLogin` product sends a logged-out visitor to log in, then on to checkout.
+- [ ] **Declined**: `4000 0000 0000 0002` shows an error on checkout, and no paid row is created.
+- [ ] **Subscription**: subscribe with `4242...`. The row shows `active`. **Manage subscription** opens the portal.
+- [ ] **Renewal**: Dodo has no test clock. Move the subscription's next billing date to now
+      (API: `subscriptions.update(id, { next_billing_date: <now> })`). A new payment appears and the
+      period end moves forward.
+- [ ] **Failed renewal**: subscribe with `4000 0000 0000 0341`, then trigger the renewal as above. The
+      subscription becomes `unpaid` (Dodo `on_hold`), or `past_due` if you set a grace period, and a
+      `failed` payment appears.
+- [ ] **Cancel**: cancel in the portal, and another one in the Dodo dashboard. The rows become `canceled`.
+- [ ] **Refund**: in Dodo, refund a payment. The row becomes `refunded`. Refund part of another one,
+      and it becomes `partially_refunded`. Refunding a subscription charge never cancels the subscription.
+- [ ] **Missing product ID**: remove one product's `test` ID. Its buy button shows a clear error.
+- [ ] **Dashboard counts**: **Paid orders** counts each one-time order and each subscription started once
+      (renewals don't add orders). **Active subscriptions** matches the active rows. Revenue and MRR are
+      read in Dodo's own dashboard (linked under the cards): buyers may pay in their local currency.
+- [ ] **Webhooks**: in **Developer → Webhooks → your endpoint**, every delivery succeeded.
+
+The payments dashboard shows a **TEST MODE** badge while a `dodo_test_` key is set.
+
+## Step 10: Go live
+
+1. **Verify your business** in the Dodo dashboard (KYC and payout details). Wait for approval.
+2. Switch the dashboard to **Live Mode**.
+3. **Recreate your products** in live (Step 2). Copy each live `pdt_...` ID into
+   `payments.dodo.productIds` → `live` in `shipfirst.config.ts`, and deploy.
+4. Redo **Step 6** (customer portal) and **Step 7** (branding, discounts) in live.
+5. **Add the live webhook endpoint** (Step 5) with the same URL and events. Copy its new signing secret.
+6. Create a **live API key**.
+7. In Modelence Cloud (your production environment), replace `DODO_API_KEY` and
+   `DODO_WEBHOOK_SECRET` with the live values. If the key has no `dodo_live_` prefix, set
+   `DODO_MODE` to `live`.
+8. Make **one real, small purchase** with your own card, check it appears in the dashboard (the
+   TEST MODE badge is gone), then refund it in Dodo.
+
+The only code change is the live product IDs in Step 3.
+
+---
+
+## Test and live data, and the Resync button
+
+**Test and live rows are kept apart.** Every payment and subscription row records whether it was
+made with test or live keys. The dashboard, the waitlist's Paid badge and `hasPurchased()` only see
+rows of the mode your current key belongs to. So after going live the dashboard starts clean, and a
+test purchase never unlocks anything for real. Test rows stay in the database, hidden. Rows saved
+before this existed count as test.
+
+**Resync fills in missed webhooks.** If your endpoint was down, an event type wasn't selected, or a
+deploy happened at the wrong moment, some payments never reach the app. A daily job re-reads the
+last 7 days from Dodo and fills them in. The **Resync** button on `/dashboard/payments` does
+the same for the last 30 days. It also re-reads every subscription that still gives access, so a
+missed cancellation ends access. It uses your existing API key, and it goes through the same code
+as webhooks: a refund is never undone, and fulfillment (waitlist, delivery email, `onPaid`) still
+runs once per paid payment, late for a payment whose webhook was missed.
+
+## Troubleshooting
+
+| What you see | Likely cause |
+| --- | --- |
+| "No Dodo product ID for `x` in test/live mode" | `payments.dodo.productIds` has no ID for that key in the mode your API key belongs to. |
+| Checkout fails with "product not found" | The ID is from the other mode (test ID with a live key, or the other way round). |
+| Every Dodo call fails with `401` | The key's mode and the app's mode differ: a live key with `DODO_MODE` = `test`, or the other way round. |
+| Checkout opens, but no payment shows in the dashboard | Webhooks aren't arriving. Check the endpoint URL ends in `/dodo`, the events from Step 5 are selected, and the delivery log in Dodo. Locally, is `dodo wh listen` running? Once fixed, press **Resync** on `/dashboard/payments` to fill in what was missed. |
+| Test payments disappeared from the dashboard | You switched to a live key: the dashboard only shows rows of the current mode. Switch back to the test key to see them. |
+| `dodo wh listen` exits with `403 ... Required: webhooks:read` | The CLI's sign-in has no webhook permissions. Sign in with a full test API key: `dodo login <key> test` (see Step 8). |
+| Dodo says the endpoint URL must be HTTPS | You entered `http://localhost`. Locally, use `dodo wh listen` (Step 8) or an HTTPS tunnel such as `ngrok http 3000`. |
+| Webhook deliveries fail with `404` | `payments.provider` in `shipfirst.config.ts` isn't `'dodo'`, or the URL doesn't end in `/dodo`. |
+| Webhook deliveries fail with `400` | Signature check failed: `DODO_WEBHOOK_SECRET` is from another endpoint (locally it must be the CLI relay endpoint's secret, in production your own endpoint's), or from the other mode. Events from `dodo wh trigger` always fail: they are unsigned. |
+| Manage subscription says "no subscription found" | The signed-in account's email differs from the one used at checkout, or the purchase hasn't been linked yet (purchases link only to **verified** emails). |
+| Payment stuck on "processing" | A delayed payment method. It becomes `paid` or `failed` when Dodo sends `payment.succeeded` / `payment.failed`. |
+| Everything works in test, nothing in live | Something from Step 10 was missed: live product IDs, the live webhook endpoint, or the live keys in the **production** environment. |
+
+## Using only Dodo (remove Stripe)
+
+1. Delete `src/server/shipFirstModules/payments/providers/stripe.ts`.
+2. In `payments/providers/index.ts`, remove the Stripe import and its `case`.
+3. In `shipfirst.config.ts`, delete the `stripe: { ... }` block.
+4. In `config/index.ts`, delete `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`.
+5. In `payments/types.ts`, change `ProviderName` to `'dodo'`.
+6. `pnpm remove stripe` and delete `setup/Stripe.md`.
+7. Run `npx tsc --noEmit`. It points at anything left over.
+
+To use only Stripe instead, do the same for Dodo: `providers/dodo.ts`, the `dodo` block,
+`DODO_API_KEY` / `DODO_WEBHOOK_SECRET` / `DODO_MODE`, `pnpm remove dodopayments`, and this file.
+
+## Where the code is
+
+| File | What it does |
+| --- | --- |
+| `src/server/shipFirstModules/config/index.ts` | All env values, including `DODO_API_KEY`, `DODO_WEBHOOK_SECRET` and `DODO_MODE` |
+| `src/shared/products.ts` | The products catalog, shared by the server and the pricing table (public) |
+| `src/server/shipfirst.config.ts` | `payments`: provider, checkout options, `dodo.productIds`, server-only `deliveryUrls` |
+| `src/server/shipFirstModules/payments/provider.ts` | The `PaymentProvider` interface every provider implements |
+| `src/server/shipFirstModules/payments/providers/dodo.ts` | The Dodo adapter (the only file that imports `dodopayments`) |
+| `src/server/shipFirstModules/payments/index.ts` | Checkout, customer portal, the webhook route `/api/payments/webhook/:provider`, `hasPurchased()` |
+| `src/server/shipFirstModules/payments/webhook.ts` | Applies each webhook event to the database, and runs fulfillment once per paid payment |
+| `src/client/pages/payments/` | `/buy/:productKey`, `/checkout/success`, `/billing` |
+| `src/client/pages/dashboard/sections/payments/` | The dashboard's Payments section |
+

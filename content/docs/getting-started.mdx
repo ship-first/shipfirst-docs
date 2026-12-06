@@ -1,0 +1,132 @@
+---
+title: Getting started
+description: "Clone SellFirst, run it locally, deploy it to Modelence Cloud, and learn which file holds each setting."
+---
+
+SellFirst is a [Modelence](https://modelence.com) app (TypeScript, React, MongoDB). Modelence
+Cloud hosts it, provides the database, and stores your keys and other environment values.
+
+## Step 1: Clone and install
+
+```bash
+git clone <your-sellfirst-repo-url> my-product
+cd my-product
+pnpm install
+```
+
+You need [Node.js](https://nodejs.org) and [pnpm](https://pnpm.io).
+
+## Step 2: Create a Modelence Cloud environment
+
+1. Sign up at [cloud.modelence.com](https://cloud.modelence.com) and create an application.
+   It comes with an environment and its database.
+2. Connect your local copy to that environment. In the environment, copy the setup command
+   (it holds a one-time token) and run it in the project folder:
+
+   ```bash
+   npx modelence setup --token <token>
+   ```
+
+   This writes `.modelence.env` (gitignored), which holds `MODELENCE_ENVIRONMENT_ID`. Your
+   local app now uses that environment's database and its envConfig values.
+
+## Step 3: Make yourself an admin
+
+The dashboard (`/dashboard`) is only for admins, and admins come from one value:
+
+1. In Modelence Cloud → your environment → **Application** tab → **envConfig**, set
+   `ADMIN_EMAILS` to your email (comma-separated for several, for example
+   `you@site.com, cofounder@site.com`).
+2. Sign up at `/signup?admin` with that email and verify it. The admin role is granted only
+   once the email is verified.
+
+Account creation is closed by default (`auth.allowSignups: false` in `shipfirst.config.ts`), so
+visitors only see the waitlist. Emails in `ADMIN_EMAILS` can still sign up at `/signup?admin`.
+Set `allowSignups: true` when your product launches. It is a code change on purpose: opening
+account creation should take a deploy, not a dashboard click.
+
+<Callout title="Set up email before you share the page">
+  Waitlist confirmations and account verification are sent through Resend. Until you verify a
+  sending domain, Resend only delivers to your own address. See [Email](/docs/email).
+</Callout>
+
+## Step 4: Run it locally
+
+```bash
+pnpm dev
+```
+
+The app runs at [http://localhost:3000](http://localhost:3000). Before you report a change as
+done, check the types:
+
+```bash
+npx tsc --noEmit
+```
+
+## Step 5: Deploy
+
+```bash
+npx modelence deploy
+```
+
+It builds the app and uploads it to Modelence Cloud. You pick the environment in the browser.
+Your app's URL in Modelence Cloud is already HTTPS, which the payment webhooks need.
+
+## Where everything lives
+
+You edit a handful of files. Everything else is the boilerplate's plumbing.
+
+| File | What you set there |
+| --- | --- |
+| `src/shared/site.config.ts` | Product name, meta description, main call to action, nav links, pricing plans |
+| `src/client/components/landing/sections/` | Landing page copy: hero, sections, FAQ |
+| `src/shared/products.ts` | What you sell (shared by the server and the pricing table) |
+| `src/server/shipfirst.config.ts` | The boilerplate's options: signups, waitlist, email branding, analytics cache, payments |
+| `src/server/shipFirstModules/config/index.ts` | Declares every environment value (keys, secrets, admin emails) |
+| `src/client/lib/analytics.ts` | What PostHog tracks in the browser |
+| `src/shared/seo.config.ts`, `src/shared/publicRoutes.ts` | SEO defaults and the list of public pages (title and meta per page) |
+
+### `shipfirst.config.ts`
+
+| Block | What it does |
+| --- | --- |
+| `auth.allowSignups` | `false` = only the waitlist, no new accounts (default). `true` = anyone can sign up. |
+| `waitlist.requireVerification` | `true` = a visitor must click an emailed link before their email counts as verified. |
+| `waitlist.unverifiedExpiryDays` | Unverified entries older than this are deleted (`null` = keep them). |
+| `email` | Branding and sender for every email. See [Email](/docs/email). |
+| `emailVerification` | The confirmation link: page it opens, how long it is valid, resend cooldown. |
+| `analytics.cacheMinutes` | How long the dashboard reuses PostHog's answer. See [Analytics](/docs/analytics). |
+| `payments` | Provider, checkout options, provider-only options, `onPaid`. See [Payments](/docs/payments). |
+
+### Environment values
+
+Every environment value, public or secret, is declared once in
+`src/server/shipFirstModules/config/index.ts` and **set in Modelence Cloud** → your environment →
+**Application** tab → **envConfig**. Changes reach the running app within about 10 seconds.
+
+- `isPublic: true` values can be read by the browser. Never mark a secret public.
+- `type: 'secret'` values are hidden in Modelence Cloud and stay on the server.
+- Never paste real keys into `default`: that commits them to git.
+
+| Value | Used for | Guide |
+| --- | --- | --- |
+| `ADMIN_EMAILS` | Who becomes admin | Step 3 above |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Stripe payments | [Stripe](/docs/payments/stripe) |
+| `DODO_API_KEY`, `DODO_WEBHOOK_SECRET`, `DODO_MODE` | Dodo payments | [Dodo Payments](/docs/payments/dodo-payments) |
+| `BILLING_PORTAL_LOGIN_URL` | Billing portal link for guest buyers | [Stripe](/docs/payments/stripe#step-7-set-up-the-customer-billing-portal) |
+| `POSTHOG_PROJECT_TOKEN`, `POSTHOG_HOST`, `POSTHOG_API_HOST`, `POSTHOG_PROJECT_ID`, `POSTHOG_PERSONAL_API_KEY` | Analytics | [Analytics](/docs/analytics) |
+| `SANITY_PROJECT_ID`, `SANITY_DATASET`, `SANITY_API_TOKEN` | Blog | [Blog](/docs/blog) |
+
+The Resend API key is set separately, in Modelence Cloud's **Email** section. See [Email](/docs/email).
+
+### Dashboard switches
+
+A few low-risk, reversible things are switched in the dashboard instead of code: collecting
+waitlist emails, and PostHog autocapture (**Settings → Analytics**).
+
+## Recommended order
+
+1. [Email](/docs/email): needed before anyone else can join the waitlist.
+2. [Payments](/docs/payments): Stripe or Dodo Payments, in test mode first.
+3. [Analytics](/docs/analytics): visitors and conversion in the dashboard.
+4. [Blog](/docs/blog): optional.

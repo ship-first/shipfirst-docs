@@ -1,0 +1,201 @@
+---
+title: Analytics
+description: "Connect PostHog to see unique visitors and your real waitlist conversion rate in the dashboard."
+---
+
+The waitlist dashboard (`/dashboard/waitlist`) can show how many people visited your
+site next to how many joined the waitlist. With that it shows your real conversion
+rate: **signups ÷ unique visitors** over the last 7 or 30 days.
+
+Visitor counts come from [PostHog](https://posthog.com). Its free tier is enough for
+a validation page. Until you connect it, the dashboard shows signups only and
+says "Connect PostHog".
+
+## What gets tracked
+
+Autocapture is switched in the dashboard. Every other option is in one object,
+`ANALYTICS`, at the top of `src/client/lib/analytics.ts`.
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| Page views | On | Every page and client-side route change. The dashboard's visitor count uses these. |
+| Autocapture (dashboard: **Settings → Analytics**) | **Off** | Clicks, form submits and link clicks, with no extra code. Text typed into inputs is never recorded. Turn it on when you want this data; it applies from each visitor's next page load. |
+| `pageLeave` | On | Page leave events, for time on page and bounce rate in PostHog. |
+| `cookieless` | On | No cookies, no consent banner needed. See Step 4. |
+| `sessionReplay` | Off | Screen recordings of visits. |
+| `heatmaps` | Off | Click and scroll heatmaps. |
+| `surveys` | Off | PostHog in-app surveys. |
+| `ignorePaths` | `['/dashboard']` | Nothing is sent from these pages, so your own admin activity is not counted. |
+
+Autocapture fires several events per page, so it uses more of PostHog's free
+monthly event allowance (1M events) than page views alone. That is still plenty
+for most new products.
+
+---
+
+## What you need
+
+You need five values from PostHog:
+
+| Value | Example | Public? | Used by |
+| --- | --- | --- | --- |
+| `POSTHOG_PROJECT_TOKEN` | `phc_AbC123...` | Public (safe in the browser) | The browser, to record page views |
+| `POSTHOG_HOST` | `https://us.i.posthog.com` | Public | The browser, where events are sent |
+| `POSTHOG_API_HOST` | `https://us.posthog.com` | Private | The server, to read visitor counts |
+| `POSTHOG_PROJECT_ID` | `123456` | Private (secret) | The server, to read visitor counts |
+| `POSTHOG_PERSONAL_API_KEY` | `phx_XyZ789...` | **Private (secret)** | The server, to read visitor counts |
+
+The project token (`phc_`, called "Project API key" in older PostHog docs) can only
+*send* events, so it is safe in the browser.
+The personal API key (`phx_`) can *read* your data: it must stay secret and is only
+ever used on the server.
+
+---
+
+## Step 1: Create a PostHog project
+
+1. Sign up at [posthog.com](https://posthog.com).
+2. Pick a cloud region: **US** or **EU**. Pick EU if most of your visitors are in
+   Europe. You can move a project between regions later.
+3. Create a project for this site. Skip the setup wizard's install step: this
+   boilerplate already includes the PostHog snippet (`posthog-js`).
+
+Your region decides the two hosts:
+
+| Region | `POSTHOG_HOST` (browser) | `POSTHOG_API_HOST` (server) |
+| --- | --- | --- |
+| US | `https://us.i.posthog.com` | `https://us.posthog.com` |
+| EU | `https://eu.i.posthog.com` | `https://eu.posthog.com` |
+
+Self-hosted PostHog: use your own PostHog URL for both.
+
+## Step 2: Copy the project token and project ID
+
+1. In PostHog, open **Settings → Project → General** (the gear icon, then
+   "Project").
+2. Copy the **Project token** (starts with `phc_`; older PostHog versions call it
+   "Project API key"). This is `POSTHOG_PROJECT_TOKEN`.
+3. Copy the **Project ID** (a number). This is `POSTHOG_PROJECT_ID`. You can also
+   find it in the browser's address bar: `us.posthog.com/project/<project id>/...`.
+
+## Step 3: Create a personal API key
+
+1. Click your avatar (bottom left) → **Account settings** → **Personal API keys**.
+2. Click **Create personal API key**.
+3. Name it, for example `SellFirst dashboard`.
+4. Under **Organization & project access**, limit it to the project from Step 1.
+5. Under **Scopes**, give it only **Query → Read** (`query:read`). The dashboard
+   needs nothing else.
+6. Create it and copy the key (starts with `phx_`) right away. PostHog shows it
+   only once. This is `POSTHOG_PERSONAL_API_KEY`.
+
+## Step 4: Turn on cookieless mode in PostHog
+
+By default the boilerplate runs PostHog **without cookies** (no consent banner
+needed for visitor counting). PostHog then counts unique visitors with a daily
+server-side hash, and that has to be switched on in the project:
+
+1. In PostHog, open **Settings → Project**.
+2. Search the settings for **"Cookieless"** and turn on **Cookieless server hash
+   mode**.
+
+If you skip this, PostHog drops the page views and the visitors line stays at 0.
+
+What cookieless mode can't do: a returning visitor looks new each day, so
+funnels and retention across days don't work, and `posthog.identify()` cannot
+link visits to a user account. Single-visit funnels (viewed pricing → clicked
+the CTA → joined the waitlist) work fine.
+
+Need those? Set `cookieless: false` in `ANALYTICS` (`src/client/lib/analytics.ts`)
+and skip this step. In the EU and UK you then need a cookie consent banner before
+tracking.
+
+## Step 5: Put the values in this project
+
+All environment values, public and private, are declared in one file:
+
+**`src/server/shipFirstModules/config/index.ts`**
+
+```ts
+configSchema: {
+  POSTHOG_PROJECT_TOKEN: { type: 'string', default: '', isPublic: true },
+  POSTHOG_HOST: { type: 'string', default: 'https://eu.i.posthog.com', isPublic: true },
+  POSTHOG_API_HOST: { type: 'string', default: 'https://eu.posthog.com', isPublic: false },
+  POSTHOG_PROJECT_ID: { type: 'secret', default: '', isPublic: false },
+  POSTHOG_PERSONAL_API_KEY: { type: 'secret', default: '', isPublic: false },
+},
+```
+
+- `isPublic: true` values can be read by the browser. Never mark a secret public.
+- `type: 'secret'` values are hidden in Modelence Cloud and stay on the server.
+- Do **not** paste real keys into `default`. That would commit them to git. Set
+  them in Modelence Cloud (Step 6). The only defaults worth editing are the two
+  hosts, if your project is in the US (the defaults are the EU hosts).
+
+Adding another environment value later? Add it to this same file, then set it in
+Modelence Cloud.
+
+## Step 6: Set the values in Modelence Cloud
+
+1. Go to [cloud.modelence.com](https://cloud.modelence.com) and select your
+   environment.
+2. Open the **Application** tab.
+3. Find the **envConfig** section. It lists every key from the file above.
+4. Paste the five values from Steps 1–3 and save.
+
+Changes reach the running app within about 10 seconds. A local app connected to
+the same environment gets them too. You can change any of them here later
+(rotate a key, switch region) without touching the code.
+
+## Step 7: Check that it works
+
+1. Open your landing page in a browser (with ad blockers off, see below).
+2. In PostHog, open **Activity** (or **Live events**). Within a minute you should
+   see a `$pageview` event.
+3. Open `/dashboard/waitlist` as an admin. The chart shows a **Visitors** line
+   and the **Conversion** card shows signups ÷ visitors.
+
+The server caches PostHog's answer for 10 minutes, so new visits can take up to
+that long to show. Change the time in `src/server/shipfirst.config.ts`
+(`analytics.cacheMinutes`).
+
+---
+
+## How the numbers are counted
+
+- **Visitors** = unique people who viewed any page except `/dashboard`, per day,
+  in your browser's time zone.
+- **Conversion** = waitlist signups (verified and unverified) ÷ unique visitors
+  over the whole range. A person who visits on three days counts once in the
+  range total. In cookieless mode PostHog cannot recognise a visitor on a new
+  day, so they count once per day they visit.
+- Today's numbers are still filling in.
+
+## Turning it off
+
+- Stop all tracking in the browser: leave `POSTHOG_PROJECT_TOKEN` empty.
+- Remove the visitors line and conversion from the dashboard: leave
+  `POSTHOG_PERSONAL_API_KEY` empty.
+- Autocapture: switch it in the dashboard, **Settings → Analytics**.
+- Turn off another kind of tracking (page leave...): set it to `false` in
+  `ANALYTICS` (`src/client/lib/analytics.ts`).
+
+## Troubleshooting
+
+| What you see | Likely cause |
+| --- | --- |
+| "Connect PostHog to see visitors here" | `POSTHOG_PROJECT_ID` or `POSTHOG_PERSONAL_API_KEY` is empty in Modelence Cloud. |
+| "Could not load visitors from PostHog" | Wrong personal key, missing `query:read` scope, the key cannot access this project, or `POSTHOG_API_HOST` is the wrong region. The server log has PostHog's exact error (look for `[analytics]`). |
+| Visitors line is flat at 0 | No page views reach PostHog: check `POSTHOG_PROJECT_TOKEN` and `POSTHOG_HOST`, or turn on cookieless server hash mode (Step 4). |
+| Fewer visitors than expected | Ad blockers block PostHog for some visitors. PostHog's docs describe a reverse proxy that fixes this. |
+| Your own test visits inflate the count | Use a separate PostHog project for local development, or leave the project token empty in your dev environment. |
+
+## Where the code is
+
+| File | What it does |
+| --- | --- |
+| `src/server/shipFirstModules/config/index.ts` | All env values (public and secret) |
+| `src/client/lib/analytics.ts` | Starts PostHog in the browser; all tracking options (`ANALYTICS`) |
+| `src/server/shipFirstModules/analytics/posthog.ts` | Reads numbers from PostHog's Query API (HogQL) |
+| `src/server/shipFirstModules/analytics/index.ts` | The dashboard's `adminVisitorsPerDay` query and its cache |
+| `src/client/pages/dashboard/sections/waitlist/SignupsChart.tsx` | The signups and visitors chart |

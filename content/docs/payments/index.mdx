@@ -1,0 +1,70 @@
+---
+title: Payments overview
+description: "One payments module, two providers. Pick Stripe or Dodo Payments in one line of config."
+---
+
+SellFirst takes payments through one **payments module**. A "Buy" button links to
+`/buy/<productKey>` (pricing plans do this when you set `productKey` in `site.config.ts`), and
+nothing outside the module touches a provider SDK. Stripe and Dodo Payments are implemented
+behind the same interface, so switching providers is a config change:
+
+```ts title="src/server/shipfirst.config.ts"
+payments: {
+  provider: 'stripe', // or 'dodo'
+  ...
+}
+```
+
+With either provider you can sell:
+
+- **One-time products**: digital products (ebook, template pack), pre-orders, lifetime deals.
+- **Subscriptions**: monthly, yearly, or both for the same plan, with free trials if you want them.
+
+Buyers pay on the provider's hosted checkout page, so card details never touch your server.
+Payments are recorded only from the provider's signed webhooks, and they appear in the admin
+dashboard (`/dashboard/payments`).
+
+## Which provider?
+
+| | Stripe | Dodo Payments |
+| --- | --- | --- |
+| Who is the seller | You | Dodo (Merchant of Record) |
+| Sales tax / VAT | You register; Stripe Tax can calculate it | Dodo calculates, collects and pays it for you |
+| Chargebacks | You handle them | Dodo handles them |
+| Products in the app | Linked by Stripe **lookup keys** (same in test and live) | Mapped to Dodo product IDs (different in test and live) |
+| Quantity picker on checkout | Yes (`allowQuantity`) | No, quantity is always 1 |
+| Test renewals | Test clocks | Move the next billing date |
+
+Dodo is the main choice when you sell worldwide as a solo developer and don't want to deal with
+tax. Stripe gives you more control over checkout, tax and invoicing.
+
+<Cards>
+  <Card title="Stripe" href="/docs/payments/stripe" />
+  <Card title="Dodo Payments" href="/docs/payments/dodo-payments" />
+</Cards>
+
+## What both providers share
+
+- **Products** are listed once in `src/shared/products.ts`, shared by the server and the pricing
+  table. Prices, currencies and payment methods live in the provider's dashboard, never in code.
+- **Guest checkout** by default (`payments.checkout.requireLogin: false`). A product can override it.
+- **Buyers join the waitlist** as verified, with a **Paid** badge (`payments.addBuyersToWaitlist`).
+- **Test and live data are kept apart.** Every row records the mode of the key that made it, and the
+  dashboard only shows the current mode.
+- **Resync** fills in missed webhooks: a daily job (last 7 days) and a button on `/dashboard/payments`
+  (last 30 days).
+- **Your own fulfillment**: `payments.onPaid` runs once per paid payment, subscription renewals included.
+- **Gate features** with `hasPurchased()`.
+- **The dashboard shows counts only**: paid orders, active subscriptions and conversion to paid.
+  Revenue and MRR are read in the provider's own dashboard.
+- Receipts and failed-payment emails are sent by the provider, not by the app.
+
+## Where the code is
+
+| File | What it does |
+| --- | --- |
+| `src/shared/products.ts` | The products catalog (public) |
+| `src/server/shipfirst.config.ts` → `payments` | Provider, checkout options, provider-only options, `deliveryUrls`, `onPaid` |
+| `src/server/shipFirstModules/payments/provider.ts` | The `PaymentProvider` interface every provider implements |
+| `src/server/shipFirstModules/payments/providers/` | `stripe.ts` and `dodo.ts`, the only files that import a provider SDK |
+| `src/server/shipFirstModules/payments/webhook.ts` | The only place a payment or subscription status changes |
