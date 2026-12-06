@@ -1,0 +1,61 @@
+---
+title: Overview
+description: "What Modelence gives ShipFirst that a plain React or Next.js boilerplate leaves to you."
+---
+
+ShipFirst is built on [Modelence](https://modelence.com), a full-stack TypeScript framework: a Node
+backend, a React frontend, a MongoDB database, and Modelence Cloud for hosting and settings.
+
+## Why Modelence?
+
+It saves you <mark>**code, time and headaches**</mark> when you start building your SaaS. Start from a plain React
+or Next.js app and **the backend is yours to set up**:
+
+- Pick an **auth** library and set it up ➡ <Red>+1 Hour</Red>
+- Choose a **database** and an **ORM** ➡ <Red>+1 Hour</Red>
+- Wire up **API routes** ➡ <Red>+3 Hours</Red>
+- **Validate** every input ➡ <Red>+1 Hour</Red>
+- Configure Authentiation + Authorization ➡ <Red>+2 Hour</Red>
+- Find somewhere to run **cron jobs** ➡ <Red>+1 Hour</Red>
+- Store your **API keys and secrets** safely ➡ <Red>+1 Hour</Red>
+- SaaS Essential Features that might take ➡ <Red>Weeks to Build</Red>
+
+With Modelence, all of this is <Accent>already built in and integrated</Accent>, so you can start on your product
+right away.
+
+## At a glance
+
+| | Plain React / Next.js boilerplate | ShipFirst on Modelence |
+| --- | --- | --- |
+| **Users and login** | Add an auth library and its tables | Built in: password, magic link, Google and GitHub sign-in, sessions, email verification, password reset |
+| **Roles** | Build it yourself | `admin` and `user` roles, checked on the server |
+| **Calling the backend** | Write API routes and `fetch` calls, types copied by hand | Queries and mutations, typed from server to client |
+| **Database** | Pick a host, an ORM, run migrations | MongoDB included, with typed Stores and indexes |
+| **Webhooks and HTTP endpoints** | API routes | `routes` in the module |
+| **Scheduled jobs** | A separate cron service | `cronJobs` in the module |
+| **Rate limits** | A separate service, often Redis | Declared in the module |
+| **Keys and settings** | `.env` files on every server | Set in Modelence Cloud, secrets stay on the server |
+| **Emails** | Wire a provider yourself | Email provider set once, used by auth emails too |
+| **Hosting** | Pick and set up a host | `npx modelence deploy` |
+
+## Pages
+
+<Cards>
+  <Card title="Authentication" href="/docs/modelence/authentication" description="Password, magic link, Google and GitHub." />
+  <Card title="Roles" href="/docs/modelence/roles" description="Admin and user, checked on the server." />
+  <Card title="Type-safe API" href="/docs/modelence/type-safe-api" description="Modules, queries and mutations." />
+  <Card title="Database" href="/docs/modelence/database" description="MongoDB Stores with schemas and indexes." />
+  <Card title="Routes, cron jobs and rate limits" href="/docs/modelence/backend" description="The rest of the backend, in a few lines." />
+  <Card title="Settings and secrets" href="/docs/modelence/config" description="Keys set in Modelence Cloud." />
+  <Card title="Hosting" href="/docs/modelence/hosting" description="Deploy with one command." />
+</Cards>
+
+## For your AI coding tool
+
+The project's `AGENTS.md` tells AI coding tools to follow Modelence patterns, and the Modelence docs
+MCP lets them look up the framework instead of guessing. Setup is in
+[Use with AI coding tools](/docs/getting-started#use-with-ai-coding-tools).
+
+<Callout title="Full Modelence documentation">
+  For everything Modelence can do, read the [Modelence docs](https://docs.modelence.com).
+</Callout>

@@ -1,0 +1,78 @@
+---
+title: Type-safe API
+description: "Modules, queries and mutations: call the backend like a function, with types end to end."
+---
+
+In a plain React or Next.js app, calling the backend means writing an API route, a `fetch` call,
+and copying the response type by hand. When the route changes, the page breaks at runtime.
+
+In Modelence, the browser calls server functions through a typed handle. The types come from the
+server code itself.
+
+## Modules
+
+Backend code lives in **modules**, registered in `src/server/app.ts`. A module has **queries**
+(read) and **mutations** (write):
+
+```ts title="src/server/shipFirstModules/waitlist/index.ts"
+export default new Module('waitlist', {
+  mutations: {
+    join: async (args, { connectionInfo }) => {
+      const { email, source } = joinSchema.parse(args); // validated with Zod
+      // ...
+      return { requiresVerification };
+    },
+  },
+  queries: {
+    getStats: async () => repository.count(),
+  },
+});
+```
+
+Each call receives the signed-in `user` (or `null`) and the caller's IP in its second argument.
+
+## Call it from the browser
+
+One typed handle per module:
+
+```ts title="src/client/modules.ts"
+export const waitListModule = createClientModule<typeof WaitlistModule>('waitlist');
+```
+
+Wrapped in a hook:
+
+```ts title="src/client/hooks/ship-first/waitList.ts"
+export function useJoinWaitList() {
+  return useMutation(waitListModule.mutation('join'));
+}
+```
+
+Used in a component:
+
+```ts
+const { mutateAsync: join } = useJoinWaitList();
+const { requiresVerification } = await join({ email, source }); // typed result
+```
+
+## What you get
+
+- **No URLs or `fetch`**: you call `join`, not `POST /api/waitlist/join`.
+- **Errors at build time**: rename or remove a server query, and `tsc` fails where the client
+  still uses it, instead of the page breaking for a visitor.
+- **Typed results**: the client knows what the server returns.
+- **Validated input**: every handler parses its arguments with Zod.
+- **Loading and caching**: calls run through TanStack Query, so loading states, caching and
+  refetching come for free.
+- **Readable errors**: throw `AuthError` or `ValidationError` on the server, and the client shows
+  the message.
+
+## Add your own
+
+The project has a minimal module to copy in `src/server/example/`, and step-by-step recipes for your
+AI coding tool in `agent-docs/tasks.md`.
+
+<Callout title="Full Modelence documentation">
+  For everything modules, queries and mutations can do, read
+  [Modelence docs → Modules](https://docs.modelence.com/core-concepts/modules),
+  [Queries](https://docs.modelence.com/core-concepts/queries) and [Mutations](https://docs.modelence.com/core-concepts/mutations).
+</Callout>

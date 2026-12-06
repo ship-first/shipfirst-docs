@@ -1,0 +1,63 @@
+---
+title: Routes, cron jobs and rate limits
+description: "Webhooks, scheduled jobs, rate limits and server rendering, each a few lines in a module."
+---
+
+What usually takes extra services in a plain React or Next.js app is a few lines inside a Modelence
+module.
+
+## HTTP routes
+
+For anything that isn't called from your own pages: webhooks, files, feeds.
+
+```ts
+routes: [
+  { path: '/api/notes/hook', handlers: { post: ({ body }) => { /* ... */ } } },
+],
+```
+
+In ShipFirst: the payment webhooks (`/api/payments/webhook/stripe` and `/dodo`), `/sitemap.xml`
+and `/robots.txt`.
+
+## Cron jobs
+
+Code that runs on a schedule, on the server. No separate cron service.
+
+```ts
+cronJobs: {
+  cleanup: {
+    description: 'Daily cleanup',
+    interval: time.days(1),
+    handler: async () => { /* ... */ },
+  },
+},
+```
+
+In ShipFirst: the daily payments resync (fills in missed webhooks), and the cleanup of unverified
+waitlist emails.
+
+## Rate limits
+
+Declared in the module, checked where needed. No Redis.
+
+```ts
+rateLimits: [{ bucket: 'waitlistJoin', type: 'ip', window: time.minutes(1), limit: 5 }],
+```
+
+```ts
+await consumeRateLimit({ bucket: 'waitlistJoin', type: 'ip', value: connectionInfo.ip });
+```
+
+In ShipFirst: the waitlist form allows 5 attempts per minute per IP. Login and signup have
+Modelence's own limits.
+
+## Server-side rendering
+
+One line in `startApp`, `ssr: true`, renders the public pages on the server so search engines and
+link previews get full HTML. See [SEO](/docs/seo).
+
+<Callout title="Full Modelence documentation">
+  For everything routes, cron jobs, rate limits and SSR can do, read
+  [Modelence docs → Modules](https://docs.modelence.com/core-concepts/modules),
+  [Custom rate limiting](https://docs.modelence.com/rate-limiting) and [Server-side rendering](https://docs.modelence.com/ssr).
+</Callout>

@@ -1,0 +1,35 @@
+---
+title: Hosting
+description: "Deploy the app, its database and its settings with one command."
+---
+
+Modelence Cloud runs your app, its MongoDB database and its settings. No server to set up, no
+separate database host.
+
+## Deploy
+
+```bash
+npx modelence deploy
+```
+
+Pick your environment in the browser that opens. The first setup is in
+[Getting started](/docs/getting-started).
+
+![The Modelence page that opens after npx modelence deploy: check the code, then pick or create the app to deploy to](/modelence_deploy/deploy1.png)
+
+## In Modelence Cloud
+
+- **Environments**: for example staging and production, each with its own database and settings.
+- **Application** tab: your keys and settings. See [Settings and secrets](/docs/modelence/config).
+- **Database**: browse your collections and user accounts.
+- **Email**: the email provider key. See [Email](/docs/email).
+
+## Your domain
+
+Connect your custom domain to the environment in Modelence Cloud. The app uses it for links in
+emails, payment redirects, the sitemap and preview tags.
+
+<Callout title="Full Modelence documentation">
+  For everything Modelence Cloud deploys can do, read
+  [Modelence docs → Deploy setup](https://docs.modelence.com/deploy/setup).
+</Callout>

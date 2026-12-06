@@ -1,0 +1,13 @@
+{
+  "title": "Modelence",
+  "pages": [
+    "index",
+    "authentication",
+    "roles",
+    "type-safe-api",
+    "database",
+    "backend",
+    "config",
+    "hosting"
+  ]
+}

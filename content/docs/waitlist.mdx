@@ -1,0 +1,88 @@
+---
+title: Waitlist
+description: "Collect verified emails from your landing page before the product exists."
+---
+
+The waitlist is how ShipFirst tests demand. A visitor enters an email on the landing page, gets a
+confirmation link, and clicks it. Only then does the email count as **verified**. You see every
+signup in `/dashboard/waitlist`.
+
+Joining the waitlist never creates a user account. It is a list of emails, nothing more.
+
+<Callout title="Set up email first">
+  The confirmation link is sent with Resend. Until [Email](/docs/email) is set up, only your own
+  address receives it.
+</Callout>
+
+## How it works
+
+1. The visitor submits the form. The email is saved as **unverified**.
+2. The app emails a single-use link that expires after 60 minutes.
+3. The visitor clicks it and lands on `/waitlist/confirmed`. The email is now **verified**.
+4. Unverified emails older than 7 days are deleted once a day, so the list stays clean.
+
+Also built in:
+
+- **Spam protection**: at most 5 attempts per minute from the same IP address.
+- **Buyers join too**: anyone who pays is added as verified (a payment is stronger proof than a
+  click) and shown with a **Paid** badge in the dashboard.
+- **Open or closed**: turn collection off in **Dashboard → Settings → Collect waitlist emails**. The
+  form is replaced by a "closed" message, and the server refuses new emails.
+
+## Options
+
+In `src/server/shipfirst.config.ts`:
+
+```ts title="src/server/shipfirst.config.ts"
+waitlist: {
+  requireVerification: true,   // false = save emails as they come, send no email
+  unverifiedExpiryDays: 7,     // null = keep unverified emails forever
+},
+
+emailVerification: {
+  linkPath: '/waitlist/confirmed', // page the link opens
+  tokenTtlMinutes: 60,             // how long the link works
+  resendCooldownSeconds: 60,       // no second link to the same email within this time
+},
+```
+
+| Want to | Do this |
+| --- | --- |
+| Change the confirmation email's wording | Edit `src/server/shipFirstModules/email/templates/waitlistConfirmation.ts` |
+| Change the form's text | Edit `src/client/components/landing/blocks/WaitlistForm.tsx` |
+| Add the form to another section | `<WaitlistForm source="hero" />`. The `source` shows in the dashboard's **Source** column, so you see which section converts |
+| Keep the buyers off the list | Set `payments.addBuyersToWaitlist: false` |
+
+## Waitlist or signups?
+
+Two different things:
+
+- **Waitlist**: emails of people interested in the product. Open from day one.
+- **Signups**: real accounts with a password. Closed by default (`auth.allowSignups: false`), so
+  visitors only see the waitlist. When the product launches, set it to `true` and deploy.
+
+Admins can always sign up, even while signups are closed. See [Admin dashboard](/docs/dashboard#become-an-admin).
+
+## Test it
+
+1. Open your landing page and join with your own email.
+2. Check your inbox and click the link. The page says you're confirmed.
+3. Open `/dashboard/waitlist`: your email shows as **Verified**.
+
+## Problems?
+
+<Accordions>
+<Accordion title="No confirmation email arrives">
+  Resend isn't set up, or your domain isn't verified yet. See [Email](/docs/email). Also check spam.
+</Accordion>
+<Accordion title="The link says it expired or was already used">
+  Links work once and for 60 minutes. Join again, or send a new link from the dashboard: open the
+  row's menu → **Resend verification**.
+</Accordion>
+<Accordion title="The waitlist is closed">
+  **Collect waitlist emails** is off in **Dashboard → Settings**.
+</Accordion>
+<Accordion title="Too many attempts. Please try again in a minute.">
+  More than 5 tries from one IP in a minute. Wait a minute.
+</Accordion>
+</Accordions>

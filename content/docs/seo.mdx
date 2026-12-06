@@ -1,0 +1,82 @@
+---
+title: SEO
+description: "Public pages are rendered on the server, with meta tags, a sitemap and robots.txt."
+---
+
+Search engines, AI crawlers and link previews (X, LinkedIn, Slack) read the HTML a page sends, and
+most don't run JavaScript. So ShipFirst renders its **public pages on the server**: the landing page,
+`/terms`, `/blog` and every blog post arrive as full HTML, with their title and preview tags already
+in the `<head>`.
+
+Pages that only signed-in people see (login, billing, dashboard) render in the browser as usual.
+
+## What you get
+
+| | |
+| --- | --- |
+| **Server-rendered pages** | Full text and links in the HTML, for every public page |
+| **Meta tags** | `<title>`, description, canonical URL, Open Graph and Twitter card tags |
+| **`/sitemap.xml`** | Every public page plus every published blog post, updated on its own |
+| **`/robots.txt`** | Allows everything except `/api`, and points to the sitemap |
+| **Blog posts** | Title, description and cover image from Sanity, plus `BlogPosting` structured data |
+| **Real 404s** | An unknown blog post returns status 404, so it's never indexed |
+
+## Set your title and description
+
+The site name and default description are in `src/shared/site.config.ts`:
+
+```ts title="src/shared/site.config.ts"
+name: 'Acme',
+description: 'One sentence that says what Acme does, for whom. 70 to 160 characters.',
+```
+
+Every page title becomes `Page · Acme`, and the home page is just `Acme`.
+
+The preview image comes from the blog post's main image. Use at least 1200×630.
+
+## Add a public page
+
+Public pages are listed in one file, `src/shared/publicRoutes.ts`:
+
+```ts title="src/shared/publicRoutes.ts"
+export const publicRoutes = {
+  home: route('/', {}),
+  terms: route('/terms', { title: 'Terms' }),
+  pricing: route('/pricing', { title: 'Pricing', description: 'Plans and what each includes.' }), // new
+  // ...
+};
+```
+
+Then add its component to `publicPages` in `src/client/router.tsx` (TypeScript reminds you). The
+page is now rendered on the server, gets its meta tags, and is in the sitemap.
+
+Options for each entry: `title`, `description`, `image` (1200×630), `noindex: true` to keep it out of
+search, and `type: 'article'`.
+
+Public pages have a few rules (no `lazy()`, data loaded on the server). The project's `AGENTS.md`
+lists them, so your AI coding tool follows them.
+
+## Test it
+
+After deploying:
+
+1. View the page source of your landing page (`Ctrl+U` / `Cmd+Option+U`): the text and the
+   `<title>` are in the HTML.
+2. Open `/sitemap.xml` and `/robots.txt`.
+3. Paste your URL into [opengraph.xyz](https://www.opengraph.xyz) to check the link preview.
+4. Submit `https://yoursite.com/sitemap.xml` in [Google Search Console](https://search.google.com/search-console).
+
+## Problems?
+
+<Accordions>
+<Accordion title="URLs in the sitemap or tags point to the wrong domain">
+  They use your site URL as Modelence knows it. Connect your custom domain to the environment in
+  Modelence Cloud.
+</Accordion>
+<Accordion title="A new page is missing from the sitemap">
+  It isn't in `src/shared/publicRoutes.ts`, or it has `noindex: true`.
+</Accordion>
+<Accordion title="The link preview shows old text">
+  Preview services cache. Recheck with the platform's own tool, such as LinkedIn's Post Inspector.
+</Accordion>
+</Accordions>

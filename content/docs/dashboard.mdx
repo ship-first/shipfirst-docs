@@ -1,0 +1,95 @@
+---
+title: Admin dashboard
+description: "Your waitlist, payments and conversion in one place, at /dashboard."
+---
+
+The dashboard at `/dashboard` answers one question: **is anyone interested, and is anyone paying?**
+It shows your waitlist, your payments and the conversion between them. Only admins can open it.
+
+## Become an admin
+
+<Steps>
+<Step>
+
+### Add your email
+
+In Modelence Cloud → your environment → **Application** → **envConfig**, set `ADMIN_EMAILS`. For
+more than one admin, separate them with commas: `you@site.com, cofounder@site.com`.
+
+</Step>
+<Step>
+
+### Sign up and verify
+
+Sign up at `/signup?admin` with that email, then click the link in the verification email. This
+works even while signups are closed.
+
+</Step>
+<Step>
+
+### Open the dashboard
+
+Go to `/dashboard`.
+
+</Step>
+</Steps>
+
+The admin role is given only once the email is verified, and the server checks it on every
+dashboard request. Someone who is signed in but not an admin sees a "no access" page.
+
+## Waitlist
+
+`/dashboard/waitlist` shows who signed up and how it's trending.
+
+- **Cards**: total signups, verified signups, visitors and conversion (signups ÷ visitors), for the
+  last 7 or 30 days. With verification off, the verified card becomes signups in the period,
+  compared with the period before.
+- **Chart**: signups per day, with visitors next to them once [Analytics](/docs/analytics) is
+  connected.
+- **Table**: every email with its status, signup date, verified date and source (which form it came
+  from). Search by email, filter by **Verified** or **Unverified**. Buyers have a **Paid** badge.
+- **Row menu**: **Resend verification** (unverified emails) or **Delete**.
+
+Visitors and conversion need PostHog. Without it, those cards ask you to connect it, and the rest
+works.
+
+## Payments
+
+`/dashboard/payments` shows sales as **counts, not revenue**. Amounts, refunds and payouts stay in
+your payment provider's dashboard, which is the source of truth.
+
+- **Paid orders**: one-time orders and subscriptions started. Refunds and renewals are not counted.
+- **Active subscriptions**: active, in trial, or retrying a failed renewal.
+- **Conversion to paid**: **Visitor → paid** (needs PostHog) and **Lead → paid** (buyers ÷
+  waitlist and account signups).
+- **History**: the **Payments** and **Subscriptions** tabs list each one.
+- **Provider link**: revenue, MRR, payouts, fees, refunds and cancellations live in your Stripe or
+  Dodo dashboard, one click away.
+- **Resync**: reads the last 30 days back from the provider and fills in any webhook that was
+  missed. It also runs once a day on its own.
+
+The dashboard shows test data while you use test keys and live data with live keys. The two never
+mix.
+
+## Settings
+
+`/dashboard/settings` holds switches that are safe to flip at any time. Each shows who changed it
+last, and when.
+
+| Switch | What it does |
+| --- | --- |
+| **Collect waitlist emails** | Off = the form shows a "closed" message and new emails are refused. Links already sent still work. |
+| **PostHog autocapture** | On = PostHog also records clicks and form submits, without extra code. Typed text is never recorded. |
+
+Opening signups to everyone is **not** a switch: it's `auth.allowSignups` in
+`src/server/shipfirst.config.ts`, so it changes only with a deploy, on purpose.
+
+## Add your own section
+
+As the product grows, add its pages to the dashboard:
+
+1. Create a folder in `src/client/pages/dashboard/sections/<name>/` with a page component.
+2. Add one entry to `src/client/pages/dashboard/sections.ts`. The sidebar and route are built from it.
+3. Put its server code in a module, and start each admin query with `requireAdmin(user)`.
+
+Your AI coding tool knows these steps: they're in the project's `agent-docs/tasks.md`.

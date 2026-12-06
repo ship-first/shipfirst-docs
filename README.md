@@ -16,9 +16,12 @@ pnpm lint
 
 Pages are MDX files in `content/docs/`. The sidebar order is set in each folder's `meta.json`.
 
-The site holds only **setup guides** for buyers: `index`, `getting-started`, `payments/` (overview,
+The site is for buyers. **Setup guides**: `index`, `getting-started`, `payments/` (overview,
 `stripe`, `dodo-payments`), `email`, `analytics`, `blog`. Short, steps only: what you need, steps,
-test it, go live (payments), problems. No internals.
+test it, go live (payments), problems. **Feature pages**: `waitlist`, `dashboard`, `seo`: what the
+feature does, its options, test it, problems. **Modelence**: `modelence/` (overview, `authentication`,
+`roles`, `type-safe-api`, `database`, `backend`, `config`, `hosting`), what the framework gives the
+buyer compared with a plain React or Next.js boilerplate. No file-by-file internals.
 
 Architecture docs for AI coding agents are not on this site: they ship in the app repo
 (`AGENTS.md` and `agent-docs/`).
@@ -31,9 +34,12 @@ MDX tips:
 - Quote `description` in the frontmatter if it contains a colon.
 - In prose, escape `{`, `}` and a `<` before a letter (`\{`, `\}`, `\<`). Inside `inline code`
   and code blocks no escaping is needed.
+- Sidebar group headings take a lucide icon: `"---[Rocket]Setup guides---"` in `meta.json`.
 - Link to other pages with absolute docs paths, such as `/docs/payments/stripe#add-the-webhook`.
 - Components available without imports: `<Callout>`, `<Cards>`/`<Card>`, `<Steps>`/`<Step>`,
-  `<Accordions>`/`<Accordion>`, `<Tabs>`/`<Tab>` (registered in `src/components/mdx.tsx`).
+  `<Accordions>`/`<Accordion>`, `<Tabs>`/`<Tab>`, `<Accent>`, `<Red>` (registered in `src/components/mdx.tsx`).
+- Highlight words sparingly: `<mark>words</mark>` for a blue background, `<Accent>words</Accent>`
+  for blue text, `<Red>words</Red>` for red text (`mark` is styled in `src/app/global.css`, the others in `src/components/mdx.tsx`).
 
 ## Static export rules
 
@@ -46,6 +52,8 @@ MDX tips:
 - Markdown for AI tools is prebuilt: `/llms.txt` (index), `/llms-full.txt` (everything) and
   `/llms.mdx/docs/<page>.md` (one page). The **Copy Markdown** and **Open in** buttons link to
   the `/llms.mdx/...` files.
+- Images are served as plain files (`images: { unoptimized: true }`): there is no server to resize
+  them. Put them in `public/` and link from the site root, `![alt](/folder/file.png)`.
 - OG images are prebuilt per page under `/og/docs/<page>/image.png`.
 
 ## Deploy to Cloudflare

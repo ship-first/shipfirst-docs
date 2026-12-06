@@ -2,11 +2,17 @@
   "title": "SellFirst",
   "pages": [
     "index",
-    "---Setup guides---",
+    "---[Rocket]Setup guides---",
     "getting-started",
     "payments",
     "email",
     "analytics",
-    "blog"
+    "blog",
+    "---[Sparkles]Features---",
+    "waitlist",
+    "dashboard",
+    "seo",
+    "---[Layers]Modelence---",
+    "...modelence"
   ]
 }

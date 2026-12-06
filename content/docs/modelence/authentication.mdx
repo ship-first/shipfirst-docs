@@ -1,0 +1,158 @@
+---
+title: Authentication
+description: "Users, sessions and sign-in with password, magic link, Google or GitHub, from Modelence."
+---
+
+Signup, login, logout, sessions, email verification and password reset come from Modelence. User
+accounts live in your Modelence database. There is no auth library to add and no users table to
+design.
+
+## Sign-in methods
+
+| Method | In ShipFirst |
+| --- | --- |
+| **Email and password** | On: the `/signup` and `/login` pages use it |
+| **Magic link** (and its one-time code) | Supported, turn it on below |
+| **Google** | Supported, turn it on below |
+| **GitHub** | Supported, turn it on below |
+
+Whatever the method, ShipFirst's rules apply: signups stay closed while `auth.allowSignups` is
+`false`, admins get their role once verified, and the welcome email goes out once.
+
+## Email and password
+
+The pages call Modelence directly:
+
+```ts
+import { signupWithPassword, loginWithPassword, useSession } from 'modelence/client';
+
+await signupWithPassword({ email, password });
+await loginWithPassword({ email, password });
+
+const { user } = useSession(); // the signed-in user, or null
+```
+
+Modelence sends the verification and password reset emails through the email provider ShipFirst
+sets up (Resend), from your sender address. See [Email](/docs/email).
+
+## Magic link
+
+Passwordless sign-in: the user enters an email and clicks a link from their inbox.
+
+<Steps>
+<Step>
+
+### Turn it on
+
+In `src/server/app.ts`, inside `startApp`:
+
+```ts title="src/server/app.ts"
+auth: {
+  magicLink: { enabled: true, allowSignup: true }, // allowSignup: new emails get an account
+  // ...the existing hooks
+},
+email: {
+  magicLink: { redirectUrl: '/magic-link' }, // the page that finishes the sign-in
+  // ...
+},
+```
+
+</Step>
+<Step>
+
+### Send the link
+
+On your login page:
+
+```ts
+import { sendMagicLink } from 'modelence/client';
+
+await sendMagicLink({ email });
+```
+
+</Step>
+<Step>
+
+### Finish the sign-in
+
+Add a page at `/magic-link` that calls:
+
+```ts
+import { loginWithMagicLink } from 'modelence/client';
+
+const user = await loginWithMagicLink();
+```
+
+</Step>
+</Steps>
+
+<Callout title="Not for the waitlist">
+  A magic link signs the user in, and with `allowSignup` it creates an account. The waitlist uses its
+  own confirmation link, which never creates an account.
+</Callout>
+
+## Google and GitHub
+
+<Steps>
+<Step>
+
+### Create an OAuth app
+
+- **Google**: [Google Cloud Console](https://console.cloud.google.com) → **APIs & Services →
+  Credentials → Create credentials → OAuth client ID** (type **Web application**).
+- **GitHub**: [GitHub](https://github.com/settings/developers) → **Settings → Developer settings →
+  OAuth Apps → New OAuth App**.
+
+Set the redirect (callback) URL to your domain plus:
+
+| Provider | Callback path |
+| --- | --- |
+| Google | `/api/_internal/auth/google/callback` |
+| GitHub | `/api/_internal/auth/github/callback` |
+
+Add `http://localhost:3000` versions too, to test locally.
+
+</Step>
+<Step>
+
+### Turn it on in Modelence Cloud
+
+In your environment's settings, enable Google or GitHub sign-in and paste the app's **Client ID**
+and **Client secret**.
+
+</Step>
+<Step>
+
+### Add the button
+
+```tsx
+import { signInWithOAuth } from 'modelence/client';
+
+<button onClick={() => signInWithOAuth({ provider: 'google' })}>Continue with Google</button>
+```
+
+Use `provider: 'github'` for GitHub.
+
+</Step>
+</Steps>
+
+Google and GitHub accounts arrive with their email already verified, so admins get their role and
+the welcome email right away.
+
+## Auth hooks
+
+ShipFirst runs its own code at each step of sign-in, in `src/server/app.ts`:
+
+| Hook | What ShipFirst does |
+| --- | --- |
+| `onBeforeSignup` | Refuses new accounts while `auth.allowSignups` is `false`, except `ADMIN_EMAILS` |
+| `onAfterSignup` | Grants the admin role, links guest purchases, sends the welcome email once |
+| `onAfterEmailVerification` | The same, for password signups once the link is clicked |
+| `onAfterLogin` | Grants the admin role and links guest purchases, if not done yet |
+
+Add your own logic in these hooks, for example to create a team or a free trial for every new user.
+
+<Callout title="Full Modelence documentation">
+  For everything Modelence auth can do, read
+  [Modelence docs → Authentication](https://docs.modelence.com/authentication/index).
+</Callout>

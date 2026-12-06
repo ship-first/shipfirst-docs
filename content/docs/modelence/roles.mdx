@@ -1,0 +1,63 @@
+---
+title: Roles
+description: "The admin and user roles, declared once and checked on the server."
+---
+
+Roles are declared in `startApp` in `src/server/app.ts`:
+
+```ts title="src/server/app.ts"
+roles: {
+  admin: { description: 'Full access to all features' },
+  user: { description: 'Normal User' },
+},
+```
+
+## Who is an admin
+
+Every email in `ADMIN_EMAILS` (Modelence Cloud → **Application** → **envConfig**) gets the `admin`
+role, but only once that email is verified. The server grants it; nothing in the browser can. See
+[Become an admin](/docs/dashboard#become-an-admin).
+
+## Check a role
+
+On the server, in a query or mutation:
+
+```ts
+import { requireAdmin } from '../admin/requireAdmin';
+
+adminList: async (args, { user }) => {
+  requireAdmin(user); // throws unless the caller is an admin
+
+  //Or Use modelence in-built method
+  user.requireRole('admin'); // throws unless the caller is an admin
+  // ...
+},
+```
+
+Modelence's own helpers work too: `user.hasRole('admin')` and `user.requireRole('admin')`.
+
+In the browser (Frontend), use the role only to show or hide things:
+
+```ts
+const { user } = useSession();
+if (user?.hasRole('admin')) { /* show the dashboard link */ }
+```
+
+<Callout title="The server decides">
+  Hiding a button is not security. Someone can still call the query by hand, so every admin query
+  and mutation starts with `requireAdmin(user)`.
+</Callout>
+
+## Add a role
+
+Add it to `roles` in `app.ts`, for example `pro: { description: 'Paid plan' }`. Give it to users
+from your own server code (an auth hook, or `payments.onPaid`), and check it with
+`user.requireRole('pro')`.
+
+For paid features you don't need a role: `hasPurchased({ userId: user.id }, 'your-product-key')`
+from the payments module tells you whether the user bought a product.
+
+<Callout title="Full Modelence documentation">
+  For everything roles can do, read
+  [Modelence docs → Roles](https://docs.modelence.com/roles).
+</Callout>

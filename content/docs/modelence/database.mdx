@@ -1,0 +1,53 @@
+---
+title: Database
+description: "MongoDB included and hosted, with typed Stores and indexes."
+---
+
+Every Modelence app has a MongoDB database, hosted by Modelence Cloud. No database to rent, no
+connection string to manage, no ORM, no migrations to run.
+
+## Stores
+
+A collection is a **Store**, with a schema and indexes:
+
+```ts
+import { Store, schema } from 'modelence/server';
+
+export const dbNotes = new Store('notes', {
+  schema: {
+    title: schema.string(),
+    userId: schema.userId(),
+    createdAt: schema.date(),
+    done: schema.boolean().optional(),
+  },
+  indexes: [{ key: { userId: 1, createdAt: -1 } }],
+});
+```
+
+List it in its module's `stores`, and the indexes are created for you.
+
+Reads and writes are typed from the schema:
+
+```ts
+await dbNotes.insertOne({ title, userId: user.id, createdAt: new Date() });
+const notes = await dbNotes.fetch({ userId: user.id }, { sort: { createdAt: -1 }, limit: 20 });
+```
+
+Also `findOne`, `requireOne` (throws if missing), `updateOne`, `deleteOne` and the rest, with
+MongoDB filters.
+
+## In ShipFirst
+
+ShipFirst stores its waitlist, payments, settings and sent emails this way. Each feature keeps its
+Store in `db.mongo.ts`, behind a small interface in `repository.ts`, so feature code never talks to
+the database directly. User accounts are Modelence's own and need no Store from you.
+
+## See your data
+
+Open your environment's database in Modelence Cloud to browse the collections.
+
+<Callout title="Full Modelence documentation">
+  For everything Stores and indexes can do, read
+  [Modelence docs → Stores](https://docs.modelence.com/stores) and
+  [Indexes](https://docs.modelence.com/indexes).
+</Callout>

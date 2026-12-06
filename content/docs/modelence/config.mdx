@@ -1,0 +1,45 @@
+---
+title: Settings and secrets
+description: "API keys and settings declared once in code, set in Modelence Cloud, no .env files."
+---
+
+Every key and setting the app needs is declared once, in
+`src/server/shipFirstModules/config/index.ts`:
+
+```ts title="src/server/shipFirstModules/config/index.ts"
+STRIPE_SECRET_KEY: { type: 'secret', default: '', isPublic: false },
+POSTHOG_PROJECT_TOKEN: { type: 'string', default: '', isPublic: true },
+```
+
+Its value is set in Modelence Cloud → your environment → **Application** → **envConfig**.
+
+## How it behaves
+
+- **Secrets stay on the server.** `secret` values never reach the browser. Only `isPublic: true`
+  values can be read by the client.
+- **No redeploy.** A changed value reaches the running app in about 10 seconds.
+- **One set per environment.** Staging and production each have their own values.
+- **Locally too.** `pnpm dev` reads the same values from your Modelence environment.
+
+## Read a value
+
+On the server:
+
+```ts
+envConfig.getConfig('STRIPE_SECRET_KEY');
+```
+
+## Add a value
+
+1. Add it to `configSchema` in `src/server/shipFirstModules/config/index.ts`.
+2. Set it in Modelence Cloud.
+
+<Callout title="Two kinds of settings">
+  Keys and anything that differs per environment go in Modelence Cloud. Options you pick once in code
+  (signups open, waitlist verification, payment provider) go in `src/server/shipfirst.config.ts`.
+</Callout>
+
+<Callout title="Full Modelence documentation">
+  For everything Modelence configuration can do, read
+  [Modelence docs → Configuration](https://docs.modelence.com/configuration).
+</Callout>

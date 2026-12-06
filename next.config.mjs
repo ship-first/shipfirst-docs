@@ -13,6 +13,8 @@ const withMDX = createMDX();
 const config = {
   output: 'export',
   reactStrictMode: true,
+  // No server to resize images: serve them as plain files from out/
+  images: { unoptimized: true },
   // This folder is its own project (own lockfile); don't let Next pick a parent folder as root
   turbopack: { root: fileURLToPath(new URL('.', import.meta.url)) },
 };
