@@ -3,9 +3,8 @@ title: Analytics
 description: "Connect PostHog to see visitors and your waitlist conversion rate in the dashboard."
 ---
 
-With [PostHog](https://posthog.com) connected, `/dashboard/waitlist` shows visitors next to signups,
-and your conversion rate (signups ÷ visitors). The free tier is enough. Tracking runs without
-cookies, so no consent banner is needed.
+With [PostHog](https://posthog.com) connected, `/dashboard/waitlist` & `/dashboard/users` shows visitors next to signups,
+and your conversion rate (signups ÷ visitors). The free tier is enough.
 
 ## What you need
 
@@ -27,6 +26,22 @@ cookies, so no consent banner is needed.
 Sign up at [posthog.com](https://posthog.com), pick the **EU** or **US** region, and create a
 project. Skip the install step: the app already includes PostHog.
 
+<ImageGrid>
+
+Signup and Click here
+![Signup in Posthog](/posthog_setup1.png)
+
+Skip the setup, ShipFirst already includes for you
+![Signup in Posthog](/posthog_setup2.png)
+
+Next,
+![Signup in Posthog](/posthog_setup3.png)
+
+Again Skip the setup
+![Signup in Posthog](/posthog_setup4.png)
+
+</ImageGrid>
+
 </Step>
 <Step>
 
@@ -34,13 +49,27 @@ project. Skip the install step: the app already includes PostHog.
 
 **Settings → Project → General**: copy the **Project token** (`phc_...`) and the **Project ID**.
 
+![Copy Project API Token and Project ID](/posthog_copy_key_id.png)
+
 </Step>
 <Step>
 
 ### Create a personal API key
 
-Avatar → **Account settings → Personal API keys → Create personal API key**. Limit it to your
+Settings → **User → Personal API keys → Create personal API key**. Limit it to your
 project and give it only the **Query → Read** scope. Copy it (`phx_...`, shown once).
+
+<ImageGrid>
+
+In Settings, Scroll to bottom
+![Create Personal Key from Settings](/posthog_create_personal_key.png)
+
+
+![Configure Personal Key](/posthog_personal_key_set.png)
+
+Copy Peronal Key
+![Copy Personal Key](/posthog_copy_personal.png)
+</ImageGrid>
 
 </Step>
 <Step>
@@ -49,6 +78,8 @@ project and give it only the **Query → Read** scope. Copy it (`phx_...`, shown
 
 **Settings → Project**, search "Cookieless" and turn on **Cookieless server hash mode**. Without
 it, visitors stay at 0.
+
+![Enable Cookieless Tracking](/posthog_enable_cookieless.png)
 
 </Step>
 <Step>

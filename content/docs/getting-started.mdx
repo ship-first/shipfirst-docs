@@ -20,24 +20,27 @@ pnpm install
 </Step>
 <Step>
 
-### Connect to Modelence Cloud
+### Create a Modelence account
 
-Create an application at [cloud.modelence.com](https://cloud.modelence.com). In its environment, copy
-the setup command and run it in the project folder:
-
-```bash
-npx modelence setup --token <token>
-```
+Sign up at [cloud.modelence.com](https://cloud.modelence.com). You don't need to create an
+application there: the next step does it for you.
 
 </Step>
 <Step>
 
-### Make yourself admin
+### Connect to Modelence Cloud
 
-In Modelence Cloud → your environment → **Application** → **envConfig**, set `ADMIN_EMAILS` to your
-email. Then sign up at `/signup?admin` with that email and verify it. The dashboard is at `/dashboard`.
+In the project folder, run:
+
+```bash
+npx modelence setup
+```
+
+Your browser opens: sign in, then create a new application (or pick an existing one) and confirm.
+Modelence creates the application and its environment, and connects the project to it.
 
 </Step>
+
 <Step>
 
 ### Run it
@@ -51,13 +54,12 @@ Open [http://localhost:3000](http://localhost:3000).
 </Step>
 <Step>
 
-### Deploy
+### Make yourself admin
 
-```bash
-npx modelence deploy
-```
+In Modelence Cloud → Projects → **Application** → **Configuration**, set `ADMIN_EMAILS` to your
+email. Then sign up at `/signup?admin` with that email and verify it. The dashboard is at `/dashboard`.
 
-Pick your environment in the browser that opens.
+![Modelence ENV Configuration Screen](/modelence_config_gs2.png)
 
 </Step>
 </Steps>
@@ -71,7 +73,7 @@ Pick your environment in the browser that opens.
 | Products you sell | `src/shared/products.ts` |
 | App options (signups, waitlist, email, payments) | `src/server/shipfirst.config.ts` |
 
-Keys and secrets never go in code: set them in Modelence Cloud → **Application** → **envConfig**.
+Keys and secrets never go in code: set them in Modelence Cloud → **Application** → **Configuration**.
 
 New accounts are closed by default: visitors only see the waitlist. When you launch, set
 `auth.allowSignups: true` in `src/server/shipfirst.config.ts` and deploy.

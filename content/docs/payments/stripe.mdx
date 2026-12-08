@@ -22,7 +22,7 @@ Do everything in a Stripe **Sandbox** first, then go live.
 ### Create a Sandbox
 
 Sign up at [stripe.com](https://stripe.com). Open the account switcher (top left) → **Sandboxes** →
-**Create sandbox**, and keep it selected for every step.
+**Create sandbox**, you might have to complete onboarding process.
 
 </Step>
 <Step>
@@ -31,6 +31,16 @@ Sign up at [stripe.com](https://stripe.com). Open the account switcher (top left
 
 **Settings → Payments → Payment methods**. Good defaults: Cards, Apple Pay, Google Pay, Link.
 No code needed: Checkout shows each buyer the methods that fit.
+
+<ImageGrid>
+
+![Stripe Dashboard](/stripe_settings.png)
+
+![Stripe Payments](/stripe_payments.png)
+
+![Stripe Payment Methods](/stripe_pay_methods.png)
+
+</ImageGrid>
 
 </Step>
 <Step>
@@ -41,6 +51,30 @@ No code needed: Checkout shows each buyer the methods that fit.
 **more pricing options** and set a **Lookup key** (for example `pro-monthly`). For monthly and
 yearly billing, add two prices to the same product, each with its own lookup key.
 
+<ImageGrid>
+
+Step 1: Click Product Catalog
+![Stripe Dashboard For Product Catalog](/stripe_product_catalog.png)
+
+Step 2: Create Product
+![Stripe Create Product](/stripe_create_product.png)
+
+Step 3: Set Product Name & Price
+![Stripe Product Naming](/stripe_product_name.png)
+
+Step 4: Scroll and Click More Options
+![Stripe Product Creation](/stripe_product_more_options.png)
+
+Step 5: Set Lookup Key
+![Set Stripe Product LookUp Key](/stripe_product_lookup.png)
+
+</ImageGrid>
+
+<Callout title="What is Lookup key?">
+  A lookup key is a nickname for your price, like `pro-monthly` / `pro-yearly`. The ShipFirst app uses that nickname to find the price in Stripe.
+</Callout>
+
+Now Save the Product
 </Step>
 <Step>
 
@@ -55,26 +89,57 @@ export const products = {
 };
 ```
 
-`mode` must match the Stripe price (one-off = `one_time`, recurring = `subscription`). Give each
-pricing plan its `productKey` in `src/shared/site.config.ts`. Any other button can link to
-`/buy/<productKey>`. Prices live in Stripe only.
+`mode` must match the Stripe price (one-off = `one_time`, recurring = `subscription`).
+
+Then connect each pricing card on your landing page to a product. In `src/shared/site.config.ts`,
+set the card's `productKey` to the same lookup key:
+
+```ts title="src/shared/site.config.ts"
+export const siteConfig = {
+  pricing:[
+    {
+      name: 'Pro',
+      price: '$49',              // only the text shown on the card
+      productKey: 'pro-monthly', // the lookup key: its button opens Stripe checkout
+    }
+  ]
+}
+```
+
+The users can pay for your product at - Link `/buy/pro-monthly`. 
+
+Note: The amount the buyer actually pays always comes from Stripe, so keep the `site.config.ts` `price` text in sync with it.
 
 </Step>
 <Step>
 
 ### Copy the secret key
 
-**Developers → API keys** → copy the **Secret key** (`sk_test_...`). A restricted key (`rk_test_...`)
+**Developers → API keys** → copy the **Secret key** (`sk_test_...`).
+
+<ImageGrid>
+
+![Stripe Dashboard Developer Tab](/stripe_developer.png)
+
+![Stripe Secret Key Copy](/stripe_secret_key.png)
+</ImageGrid>
+
+ A restricted key (`rk_test_...`)
 also works with: Checkout Sessions, Customers, Customer portal **Write**; Prices, Products,
 Subscriptions, Invoices, Charges and Refunds, Balance transactions, Disputes **Read**.
-
 </Step>
 <Step>
 
 ### Add the webhook
 
-**Developers → Webhooks → Add endpoint**. URL:
-`https://<your-app-domain>/api/payments/webhook/stripe`. Select these events:
+<Callout title="Testing on localhost?">
+  This endpoint is for your deployed app: Stripe can't reach `localhost`. To test locally, skip
+  this step and use the Stripe CLI instead, see [Test locally](#test-locally).
+</Callout>
+
+**Developers → Webhooks → Add endpoint / destination**.
+
+Select these events:
 
 ```txt
 checkout.session.completed, checkout.session.async_payment_succeeded,
@@ -83,7 +148,17 @@ customer.subscription.created, customer.subscription.updated, customer.subscript
 charge.refunded, charge.dispute.created, charge.dispute.closed
 ```
 
+![Selected WebHook Events](/stripe_webhook_events.png)
+
+**Click Continue → Select Webhook Endpoint → Continue**.
+Set Endpoint URL: `https://<your-app-domain>/api/payments/webhook/stripe`.
+
+![Set Webhook Endpoint](/stripe_webhook_endpoint.png)
+
 Save, then copy the endpoint's **Signing secret** (`whsec_...`).
+
+![Copy Webhook Secret](/stripe_webhook_copy.png)
+
 
 </Step>
 <Step>
@@ -106,9 +181,11 @@ the **Login link** and copy it, so guest buyers can manage their subscription.
 </Step>
 </Steps>
 
-Optional, in the Stripe dashboard: receipts (**Settings → Customer emails**), branding
-(**Settings → Branding**), tax (**Settings → Tax**, then `payments.stripe.automaticTax: true`) and
-promo codes (**Product catalog → Coupons**).
+Optional, in the Stripe dashboard: 
+- receipts (**Settings → Customer emails**)
+- branding (**Settings → Branding**)
+- tax (**Settings → Tax**, then `payments.stripe.automaticTax: true`)
+- promo codes (**Product catalog → Coupons**).
 
 ## Test locally
 

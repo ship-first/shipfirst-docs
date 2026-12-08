@@ -3,9 +3,10 @@ title: Payments
 description: "Pick Stripe or Dodo Payments. Switching later is one line of config."
 ---
 
-ShipFirst supports **one-time products** (downloads, pre-orders, lifetime deals) and
-**subscriptions** (monthly, yearly, free trials). Buyers pay on the provider's checkout page, and
-orders appear in `/dashboard/payments`.
+ShipFirst supports **one-time products** <Muted>(downloads, pre-orders, lifetime deals)</Muted> and
+**subscriptions** (monthly, yearly, free trials). 
+
+Buyers pay on the provider's checkout page, and you can see your orders in `/dashboard/payments`.
 
 Choose a provider in `src/server/shipfirst.config.ts`:
 
@@ -14,11 +15,6 @@ payments: {
   provider: 'stripe', // or 'dodo'
 }
 ```
-
-| | Stripe | Dodo Payments |
-| --- | --- | --- |
-| Sales tax / VAT | You handle it (Stripe Tax can help) | Dodo handles it for you |
-| Best for | Full control over checkout and tax | Selling worldwide without tax paperwork |
 
 <Cards>
   <Card title="Set up Stripe" href="/docs/payments/stripe" />

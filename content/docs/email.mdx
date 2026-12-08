@@ -21,12 +21,25 @@ through [Resend](https://resend.com). Payment receipts come from Stripe or Dodo,
 Sign up at [resend.com](https://resend.com) (the free plan is enough). **API Keys → Create API Key**
 with **Sending access**, and copy it (`re_...`, shown once).
 
+Or You Might also get onboarding API Key, you can copy that too.
+
+![Copy API Key](/resend_api_key.png)
+
 </Step>
 <Step>
 
 ### Add the key
 
 - **Modelence Cloud**: your environment → **Application** → **Email** → provider **Resend** → paste the key.
+
+<ImageGrid>
+
+![Go to Modelence Project - Emails](/resend_modelence_email.png)
+
+![Set the Resend API Key](/resend_modelence_set_key.png)
+
+</ImageGrid>
+
 - **Your machine** (for test emails): add `MODELENCE_EMAIL_RESEND_API_KEY=re_...` to `.env` in the project root.
 
 </Step>

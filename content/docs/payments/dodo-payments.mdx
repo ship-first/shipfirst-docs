@@ -33,12 +33,24 @@ business verification until you go live.
 **Products → Create product**. Pick **One-time** or **Subscription**, set the price, save, and copy
 the product ID (`pdt_...`). For monthly and yearly billing, create two products.
 
+<ImageGrid>
+
+Step 1: Create Product
+![Add Product](/dodo_add_product.png)
+
+Step 2: Add Product Details
+![Add Product Details](/dodo_product_details.png)
+
+Step 3: Copy the Product ID
+![Copy Product ID](/dodo_product_id.png)
+
+</ImageGrid>
 </Step>
 <Step>
 
 ### List the products in the app
 
-Add each product to `src/shared/products.ts`, then map it to its Dodo ID in
+Add each product to `src/shared/products.ts`, then map it to its Dodo product ID (`pdt_...`, from the step above) in
 `src/server/shipfirst.config.ts`:
 
 ```ts title="src/shared/products.ts"
@@ -55,22 +67,57 @@ dodo: {
 },
 ```
 
-`mode` must match the Dodo product. Give each pricing plan its `productKey` in
-`src/shared/site.config.ts`. Prices live in Dodo only.
+`mode` must match the Dodo product (one-time = `one_time`, subscription = `subscription`).
+
+Then connect each pricing card on your landing page to a product. In `src/shared/site.config.ts`,
+set the card's `productKey` to the same key you used above:
+
+```ts title="src/shared/site.config.ts"
+export const siteConfig = {
+  pricing: [
+    {
+      name: 'Pro',
+      price: '$49',              // only the text shown on the card
+      productKey: 'pro-monthly', // the key from products.ts: its button opens Dodo checkout
+    }
+  ]
+}
+```
+
+The users can pay for your product at - Link `/buy/pro-monthly`.
+
+Note: The amount the buyer actually pays always comes from Dodo, so keep the `site.config.ts` `price` text in sync with it.
 
 </Step>
 <Step>
 
 ### Copy the API key
 
-**Developer → API Keys → Add API key**. Copy it (`dodo_test_...`), it's shown once.
+**Developer → API Keys → Add API key**, and set its access:
+
+| Access | Resources |
+| --- | --- |
+| **Write** | Checkout Sessions, Customers |
+| **Read** | Payments, Subscriptions, Refunds, Disputes, Products |
+| **None** | Everything else |
+
+If you'll use this key for local development, also set **Webhooks** to **Write** (the Dodo CLI needs it).
+No Checkout Sessions row? Set **Payments** to **Write**.
+
+![Create and Copy API Key](/dodo_create_key.png)
+
+Copy the key (`dodo_test_...`), it's shown once.
 
 </Step>
 <Step>
 
 ### Add the webhook
 
-Needs an `https://` URL, so do this once the app is deployed (locally, see below).
+<Callout title="Testing on localhost?">
+  This endpoint is for your deployed app: Dodo can't reach `localhost`. To test locally, skip this
+  step and use the Dodo CLI instead, see [Test locally](#test-locally).
+</Callout>
+
 **Developer → Webhooks → Add endpoint**. URL: `https://<your-app-domain>/api/payments/webhook/dodo`.
 Select these events:
 
@@ -96,9 +143,11 @@ Save, then copy the endpoint's **Signing secret** (`whsec_...`).
 </Step>
 </Steps>
 
-Optional, in the Dodo dashboard: branding (**Settings → Business**), discount codes (**Discounts**),
-and a product collection so subscribers can switch monthly/yearly in the customer portal. Receipts
-and tax are handled by Dodo.
+Optional, in the Dodo dashboard: 
+- branding (**Settings → Business**)
+- discount codes (**Discounts**)
+- product collection so subscribers can switch monthly/yearly in the customer portal. 
+- Receipts and tax are handled by Dodo.
 
 ## Test locally
 
@@ -106,13 +155,12 @@ Dodo can't reach `localhost`, so forward webhooks with the Dodo CLI:
 
 ```bash
 npm i -g dodopayments-cli@latest
-dodo login <your-test-api-key> test   # a test key with webhook permissions
+dodo login <your-test-api-key> test
 dodo wh listen http://localhost:3000/api/payments/webhook/dodo
 ```
 
 The CLI creates its own endpoint under **Developer → Webhooks**. Copy that endpoint's signing secret
-into `DODO_WEBHOOK_SECRET` for the environment your local app uses. `dodo wh trigger` doesn't work
-(its events are unsigned): make real test payments instead.
+into `DODO_WEBHOOK_SECRET` for the environment your local app uses.
 
 ## Test it
 
@@ -135,7 +183,8 @@ Use expiry **06/32** and CVC **123**.
 2. Recreate your products and put each live `pdt_...` ID in `productIds` → `live`. Deploy.
 3. Redo the optional settings in live.
 4. Add the live webhook endpoint (same URL and events) and copy its secret.
-5. Create a live API key. In your production environment, set the live `DODO_API_KEY` and
+5. Create a live API key with the same access, but leave **Webhooks** on **None**. In your
+   production environment, set the live `DODO_API_KEY` and
    `DODO_WEBHOOK_SECRET` (and `DODO_MODE` = `live` if the key has no prefix).
 6. Make one small real purchase, then refund it.
 
@@ -147,6 +196,10 @@ Use expiry **06/32** and CVC **123**.
 </Accordion>
 <Accordion title="Every Dodo call fails with 401">
   The key's mode and `DODO_MODE` differ.
+</Accordion>
+<Accordion title="A Dodo call fails with 403 INSUFFICIENT_PERMISSION">
+  The key is missing an access from the table in [Copy the API key](#copy-the-api-key). Fix it with
+  **Edit Permissions** on the key.
 </Accordion>
 <Accordion title="Checkout works but no payment shows in the dashboard">
   Webhooks aren't arriving. Check the URL ends in `/dodo`, the events, and Dodo's delivery log.

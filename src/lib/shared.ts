@@ -1,6 +1,6 @@
 import { createGetUrl } from 'fumadocs-core/source';
 
-export const appName = 'SellFirst';
+export const appName = 'ShipFirst';
 // Where the docs site is hosted (Cloudflare), used for absolute URLs (OG images, metadata)
 export const siteUrl = 'https://docs.shipfirst.top';
 // The product's landing page
