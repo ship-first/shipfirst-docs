@@ -201,6 +201,9 @@ Use the environment your local app is connected to. Events should show `[200]`.
 
 ## Test it
 
+Checkout is closed until launch (`payments.checkout.open: false`): only admins can buy. Sign in
+with an email from `ADMIN_EMAILS` first.
+
 Use any future expiry date, any CVC and any postal code.
 
 | Card | Result |
@@ -223,7 +226,9 @@ Use any future expiry date, any CVC and any postal code.
 4. Add the live webhook endpoint (same URL and events) and copy its secret.
 5. In your production environment, set the live `STRIPE_SECRET_KEY` (`sk_live_...`) and
    `STRIPE_WEBHOOK_SECRET`.
-6. Make one small real purchase, then refund it. No code changes needed.
+6. Make one small real purchase (signed in as an admin), then refund it.
+7. **Open checkout**: set `payments.checkout.open: true` in `src/server/shipfirst.config.ts` and
+   deploy. The pricing buttons switch from the waitlist to checkout.
 
 ## Problems?
 

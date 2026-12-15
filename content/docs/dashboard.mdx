@@ -1,10 +1,10 @@
 ---
 title: Admin dashboard
-description: "Your waitlist, payments and conversion in one place, at /dashboard."
+description: "Your users, waitlist, payments and conversion in one place, at /dashboard."
 ---
 
 The dashboard at `/dashboard` answers one question: **is anyone interested, and is anyone paying?**
-It shows your waitlist, your payments and the conversion between them. Only admins can open it.
+It shows your users, your waitlist, your payments and the conversion between them. Only admins can open it.
 
 ## Become an admin
 
@@ -36,6 +36,16 @@ Go to `/dashboard`.
 
 The admin role is given only once the email is verified, and the server checks it on every
 dashboard request. Someone who is signed in but not an admin sees a "no access" page.
+
+## Users
+
+`/dashboard/users` shows the accounts people created.
+
+- **Cards**: total users, new users (7 or 30 days) and active users in the last 7 days.
+- **Chart**: signups per day.
+- **Table**: every account with its signup date, status and last activity. Search by email.
+- **Row menu**: **Disable** signs the user out everywhere and blocks sign-in; **Enable** undoes it.
+  Admins can't be disabled.
 
 ## Waitlist
 

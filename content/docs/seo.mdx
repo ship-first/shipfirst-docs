@@ -5,7 +5,7 @@ description: "Public pages are rendered on the server, with meta tags, a sitemap
 
 Search engines, AI crawlers and link previews (X, LinkedIn, Slack) read the HTML a page sends, and
 most don't run JavaScript. So ShipFirst renders its **public pages on the server**: the landing page,
-`/terms`, `/blog` and every blog post arrive as full HTML, with their title and preview tags already
+the legal pages, `/blog` and every blog post arrive as full HTML, with their title and preview tags already
 in the `<head>`.
 
 Pages that only signed-in people see (login, billing, dashboard) render in the browser as usual.
@@ -27,12 +27,11 @@ The site name and default description are in `src/shared/site.config.ts`:
 
 ```ts title="src/shared/site.config.ts"
 name: 'Acme',
+tagline: 'Invoices in one click', // home page title: "Acme: Invoices in one click"
 description: 'One sentence that says what Acme does, for whom. 70 to 160 characters.',
 ```
 
-Every page title becomes `Page · Acme`, and the home page is just `Acme`.
-
-The preview image comes from the blog post's main image. Use at least 1200×630.
+Every page title becomes `Page · Acme`. Keep the home page title under about 60 characters.
 
 ## Add a public page
 
@@ -41,7 +40,7 @@ Public pages are listed in one file, `src/shared/publicRoutes.ts`:
 ```ts title="src/shared/publicRoutes.ts"
 export const publicRoutes = {
   home: route('/', {}),
-  terms: route('/terms', { title: 'Terms' }),
+  terms: route('/terms', { title: 'Terms of Service' }),
   pricing: route('/pricing', { title: 'Pricing', description: 'Plans and what each includes.' }), // new
   // ...
 };

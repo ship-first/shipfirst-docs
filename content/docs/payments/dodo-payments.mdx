@@ -164,6 +164,9 @@ into `DODO_WEBHOOK_SECRET` for the environment your local app uses.
 
 ## Test it
 
+Checkout is closed until launch (`payments.checkout.open: false`): only admins can buy. Sign in
+with an email from `ADMIN_EMAILS` first.
+
 Use expiry **06/32** and CVC **123**.
 
 | Card | Result |
@@ -186,7 +189,9 @@ Use expiry **06/32** and CVC **123**.
 5. Create a live API key with the same access, but leave **Webhooks** on **None**. In your
    production environment, set the live `DODO_API_KEY` and
    `DODO_WEBHOOK_SECRET` (and `DODO_MODE` = `live` if the key has no prefix).
-6. Make one small real purchase, then refund it.
+6. Make one small real purchase (signed in as an admin), then refund it.
+7. **Open checkout**: set `payments.checkout.open: true` in `src/server/shipfirst.config.ts` and
+   deploy. The pricing buttons switch from the waitlist to checkout.
 
 ## Problems?
 

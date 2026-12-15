@@ -12,7 +12,7 @@ You need [Node.js](https://nodejs.org) and [pnpm](https://pnpm.io).
 ### Install
 
 ```bash
-git clone <your-ShipFirst-repo-url> my-product
+git clone https://github.com/shipfirst-top/shipfirst.git my-product
 cd my-product
 pnpm install
 ```
@@ -68,7 +68,8 @@ email. Then sign up at `/signup?admin` with that email and verify it. The dashbo
 
 | What | Where |
 | --- | --- |
-| Name, description, pricing plans | `src/shared/site.config.ts` |
+| Name, tagline, description, pricing plans | `src/shared/site.config.ts` |
+| Legal pages (owner, support email, date) | `legal` in `src/shared/site.config.ts` |
 | Landing page copy | `src/client/components/landing/sections/` |
 | Products you sell | `src/shared/products.ts` |
 | App options (signups, waitlist, email, payments) | `src/server/shipfirst.config.ts` |
@@ -77,6 +78,9 @@ Keys and secrets never go in code: set them in Modelence Cloud → **Application
 
 New accounts are closed by default: visitors only see the waitlist. When you launch, set
 `auth.allowSignups: true` in `src/server/shipfirst.config.ts` and deploy.
+
+The `/terms`, `/privacy` and `/refund-policy` pages are templates: read them and edit them for your
+product before launch. Payment providers check them.
 
 ## Use with AI coding tools
 

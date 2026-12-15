@@ -98,7 +98,33 @@ both hosts to the US values.
 1. Open your landing page (ad blocker off). Within a minute, PostHog's **Activity** shows a `$pageview`.
 2. Open `/dashboard/waitlist`. The chart shows a **Visitors** line (it can take up to 10 minutes).
 
-Want click tracking too? Turn on autocapture in the dashboard: **Settings → Analytics**.
+Some clicks are tracked out of the box: `cta_clicked`, `pricing_button_clicked` and
+`waitlist_join_clicked`. To track your own, call `track()` from `src/client/lib/analytics.ts`. For
+every click, turn on autocapture in the dashboard: **Settings → Analytics**.
+
+## Cookie consent banner (optional)
+
+By default PostHog runs **without cookies**: nothing is stored on the visitor's device, so no
+banner is needed. A returning visitor looks new each day, though. To get PostHog's normal cookie
+for visitors who agree, turn on the built-in consent banner in `src/server/shipfirst.config.ts`:
+
+```ts title="src/server/shipfirst.config.ts"
+analytics: {
+  consentBanner: true, // default: false
+},
+```
+
+| | `false` (default) | `true` |
+| --- | --- | --- |
+| Banner | None | Shown on the first visit, with **Accept** and **Reject** buttons, centred at the bottom |
+| Footer | No extra link | A **Cookie settings** link reopens the banner |
+| Before a choice or after Reject | Counted without cookies | Counted without cookies |
+| After Accept | No banner, so no choice | PostHog cookies (`ph_...`) and approximate location |
+
+The banner is part of the app (`src/client/components/CookieBanner.tsx`), with no consent library.
+The choice is saved in the visitor's browser, and the banner never shows on `/dashboard`. Keep
+cookieless mode on in PostHog (step 4) either way: visitors who don't accept are still counted
+with it. When you turn the banner on, update your Privacy page to say so.
 
 ## Problems?
 

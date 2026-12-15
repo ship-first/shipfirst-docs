@@ -43,6 +43,96 @@ defineField({
 </Step>
 <Step>
 
+### Add code blocks (optional)
+
+For code in posts, install the plugin in the Studio:
+
+```bash
+npm install @sanity/code-input
+```
+
+Add it to `plugins`:
+
+```ts title="sanity.config.ts"
+import { codeInput } from '@sanity/code-input'
+
+plugins: [structureTool(), visionTool(), codeInput()],
+```
+
+Then update `schemaTypes/blockContentType.ts` (the lines marked `Add`):
+
+```ts title="schemaTypes/blockContentType.ts"
+import {defineType, defineArrayMember} from 'sanity'
+
+export default defineType({
+  title: 'Block Content',
+  name: 'blockContent',
+  type: 'array',
+  of: [
+    defineArrayMember({
+      title: 'Block',
+      type: 'block',
+      styles: [
+        {title: 'Normal', value: 'normal'},
+        {title: 'H1', value: 'h1'},
+        {title: 'H2', value: 'h2'},
+        {title: 'H3', value: 'h3'},
+        {title: 'H4', value: 'h4'},
+        {title: 'Quote', value: 'blockquote'},
+      ],
+      lists: [{title: 'Bullet', value: 'bullet'}],
+      marks: {
+        decorators: [
+          {title: 'Strong', value: 'strong'},
+          {title: 'Emphasis', value: 'em'},
+          {title: 'Code', value: 'code'}, // Add: inline code
+        ],
+        annotations: [
+          {
+            title: 'URL',
+            name: 'link',
+            type: 'object',
+            fields: [{title: 'URL', name: 'href', type: 'url'}],
+          },
+        ],
+      },
+    }),
+    defineArrayMember({
+      type: 'image',
+      options: {hotspot: true},
+    }),
+    // Add: code blocks (@sanity/code-input)
+    defineArrayMember({
+      type: 'code',
+      name: 'code',
+      title: 'Code block',
+      options: {
+        language: 'typescript',
+        languageAlternatives: [
+          {title: 'TypeScript', value: 'typescript'},
+          {title: 'JavaScript', value: 'javascript'},
+          {title: 'TSX', value: 'tsx'},
+          {title: 'JSX', value: 'jsx'},
+          {title: 'HTML', value: 'html'},
+          {title: 'CSS', value: 'css'},
+          {title: 'JSON', value: 'json'},
+          {title: 'Shell', value: 'sh'},
+          {title: 'Python', value: 'python'},
+          {title: 'SQL', value: 'sql'},
+          {title: 'GROQ', value: 'groq'},
+          {title: 'Markdown', value: 'markdown'},
+          {title: 'YAML', value: 'yaml'},
+        ],
+        withFilename: true,
+      },
+    }),
+  ],
+})
+```
+
+</Step>
+<Step>
+
 ### Run and host the Studio
 
 ```bash
@@ -65,7 +155,8 @@ npm run deploy   # hosts it at https://<name>.sanity.studio
 ### Publish a post
 
 In the Studio, create a **Post**: title, slug (**Generate**), description, published date, main
-image (at least 1200×630) and body. Click **Publish**.
+image (at least 1200×630) and body. Author and categories are optional and show on the post.
+Click **Publish**.
 
 </Step>
 </Steps>
