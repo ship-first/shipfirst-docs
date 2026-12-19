@@ -232,8 +232,11 @@ Use any future expiry date, any CVC and any postal code.
 
 ## Problems?
 
+Signed in as an admin, the buy page shows the exact error. Everyone else sees "Something went
+wrong on our side", and the exact error is in the server logs.
+
 <Accordions>
-<Accordion title="No price found for lookup key">
+<Accordion title="No active Stripe price has the lookup key">
   The price has no lookup key, a different one, or it's in the other mode (test vs live).
 </Accordion>
 <Accordion title="Checkout works but no payment shows in the dashboard">

@@ -50,21 +50,16 @@ Step 3: Copy the Product ID
 
 ### List the products in the app
 
-Add each product to `src/shared/products.ts`, then map it to its Dodo product ID (`pdt_...`, from the step above) in
-`src/server/shipfirst.config.ts`:
+Add each product to `src/shared/products.ts`, with its Dodo product ID (`pdt_...`, from the step above):
 
 ```ts title="src/shared/products.ts"
 export const products = {
-  'pro-monthly': { name: 'Pro (monthly)', mode: 'subscription' },
-};
-```
-
-```ts title="src/server/shipfirst.config.ts"
-dodo: {
-  productIds: {
-    'pro-monthly': { test: 'pdt_abc...', live: '' }, // live ID comes when you go live
+  'pro-monthly': {
+    name: 'Pro (monthly)',
+    mode: 'subscription',
+    dodo: { test: 'pdt_abc...', live: '' }, // live ID comes when you go live
   },
-},
+};
 ```
 
 `mode` must match the Dodo product (one-time = `one_time`, subscription = `subscription`).
@@ -183,7 +178,7 @@ Use expiry **06/32** and CVC **123**.
 ## Go live
 
 1. Verify your business in Dodo (KYC and payouts), then switch to **Live Mode**.
-2. Recreate your products and put each live `pdt_...` ID in `productIds` → `live`. Deploy.
+2. Recreate your products and put each live `pdt_...` ID in `src/shared/products.ts` → `dodo.live`. Deploy.
 3. Redo the optional settings in live.
 4. Add the live webhook endpoint (same URL and events) and copy its secret.
 5. Create a live API key with the same access, but leave **Webhooks** on **None**. In your
@@ -195,9 +190,12 @@ Use expiry **06/32** and CVC **123**.
 
 ## Problems?
 
+Signed in as an admin, the buy page shows the exact error. Everyone else sees "Something went
+wrong on our side", and the exact error is in the server logs.
+
 <Accordions>
 <Accordion title="No Dodo product ID for this product">
-  `productIds` has no ID for that key in the current mode (test or live).
+  The product's `dodo` entry in `src/shared/products.ts` has no ID in the current mode (test or live).
 </Accordion>
 <Accordion title="Every Dodo call fails with 401">
   The key's mode and `DODO_MODE` differ.
