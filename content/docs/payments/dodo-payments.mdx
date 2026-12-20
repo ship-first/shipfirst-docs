@@ -56,7 +56,7 @@ Fill in your values:
 ```txt
 I created a product in Dodo Payments. Test product ID: "pdt_TEST_ID", live product ID:
 "pdt_LIVE_ID" (or "not yet"). The mode is "subscription" (or "one_time"). The display name is
-"YOUR PRODUCT NAME" and the price is "$X per month". Please add this product to the app, use
+"YOUR PRODUCT NAME". Please add this product to the app, use
 "YOUR_KEY" as its key, and show it in the pricing table.
 ```
 
@@ -89,7 +89,7 @@ const plans: PricingPlan[] = [
   {
     productKey: 'pro-monthly', // the key from products.ts: its button opens Dodo checkout
     name: 'Pro',
-    price: '$49',              // only the text shown on the card
+    price: '$49',              // fallback only: the card shows the price from Dodo
     note: '/month',
     // summary, features, cta...
   },
@@ -98,8 +98,12 @@ const plans: PricingPlan[] = [
 
 Any other button or link can sell it too: `/buy/pro-monthly`.
 
-Note: the amount the buyer actually pays always comes from Dodo, so keep the card's `price` text
-in sync with it.
+The card reads its price from Dodo. `price` in `plans` is only a fallback.
+
+<Callout type="warn" title="Changed a price in Dodo? Press Resync">
+  Press **Resync** on `/dashboard/payments` after every price change in Dodo, or the pricing card
+  keeps showing the old price.
+</Callout>
 
 </Step>
 <Step>

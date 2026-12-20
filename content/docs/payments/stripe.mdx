@@ -85,8 +85,8 @@ Fill in your values:
 
 ```txt
 I created a product in Stripe. Its price has the lookup key "YOUR_LOOKUP_KEY" and the mode is
-"subscription" (or "one_time"). The display name is "YOUR PRODUCT NAME" and the price is
-"$X per month". Please add this product to the app and show it in the pricing table.
+"subscription" (or "one_time"). The display name is "YOUR PRODUCT NAME". Please add this product
+to the app and show it in the pricing table.
 ```
 
 The agent changes `src/shared/products.ts`, the `plans` in `PricingSection.tsx` and, for a one-time
@@ -115,7 +115,7 @@ const plans: PricingPlan[] = [
   {
     productKey: 'pro-monthly', // the lookup key: its button opens Stripe checkout
     name: 'Pro',
-    price: '$49',              // only the text shown on the card
+    price: '$49',              // fallback only: the card shows the price from Stripe
     note: '/month',
     // summary, features, cta...
   },
@@ -124,8 +124,7 @@ const plans: PricingPlan[] = [
 
 Any other button or link can sell it too: `/buy/pro-monthly`.
 
-Note: the amount the buyer actually pays always comes from Stripe, so keep the card's `price` text
-in sync with it.
+The page reads its price from Stripe.
 
 </Step>
 <Step>
@@ -165,7 +164,8 @@ Select these events:
 checkout.session.completed, checkout.session.async_payment_succeeded,
 checkout.session.async_payment_failed, invoice.paid, invoice.payment_failed,
 customer.subscription.created, customer.subscription.updated, customer.subscription.deleted,
-charge.refunded, charge.dispute.created, charge.dispute.closed
+charge.refunded, charge.dispute.created, charge.dispute.closed,
+price.created, price.updated, price.deleted, product.updated
 ```
 
 ![Selected WebHook Events](/stripe_webhook_events.png)
@@ -217,19 +217,30 @@ Optional, in the Stripe dashboard:
 - receipts (**Settings → Customer emails**)
 - branding (**Settings → Branding**)
 - tax (**Settings → Tax**, then `payments.stripe.automaticTax: true`)
+- **Managed Payments** (Stripe as Merchant of Record, on by default on some new accounts): Stripe
+  handles tax, so leave `automaticTax` and `collectTaxId` false. Give each product a tax code marked
+  "Eligible for Managed Payments" (**Product catalog** → your product); digital products only.
 - promo codes (**Product catalog → Coupons**).
 
 ## Test locally
 
-Stripe can't reach `localhost`, so forward webhooks with the [Stripe CLI](https://docs.stripe.com/stripe-cli):
+Stripe can't reach `localhost`, so forward webhooks with the [Stripe CLI](https://docs.stripe.com/stripe-cli).
+Pass your **test** secret key (the same `sk_test_...` as `STRIPE_SECRET_KEY`), so the CLI listens to
+the same Stripe account as your app:
 
 ```bash
 stripe login
-stripe listen --all-snapshot --forward-to localhost:3000/api/payments/webhook/stripe
-stripe listen --print-secret   # put this whsec_... in STRIPE_WEBHOOK_SECRET
+stripe listen --api-key sk_test_... --all-snapshot --forward-to localhost:3000/api/payments/webhook/stripe
 ```
 
-Use the environment your local app is connected to. Events should show `[200]`.
+`stripe listen` prints `Your webhook signing secret is whsec_...` when it starts: put that value in
+`STRIPE_WEBHOOK_SECRET`, in the environment your local app is connected to. Events should show `[200]`.
+
+<Callout type="warn">
+  Without `--api-key`, the CLI listens to the account you logged in with. If that's another account
+  or sandbox, no events arrive and payments never show in the dashboard. Only pass a test key: the
+  command is saved in your shell history. Missed a payment? Press **Resync** on `/dashboard/payments`.
+</Callout>
 
 ## Test it
 
@@ -272,8 +283,13 @@ wrong on our side", and the exact error is in the server logs.
   The price has no lookup key, a different one, or it's in the other mode (test vs live).
 </Accordion>
 <Accordion title="Checkout works but no payment shows in the dashboard">
-  Webhooks aren't arriving. Check the URL, all 11 events, and Stripe's delivery log. Locally, is
+  Webhooks aren't arriving. Check the URL, all 15 events, and Stripe's delivery log. Locally, is
   `stripe listen` running? Then press **Resync** on `/dashboard/payments`.
+</Accordion>
+<Accordion title="Resync reports failures: No such subscription">
+  You switched to another Stripe account or sandbox, and the database still has test subscriptions
+  from the old one. Resync skips them, but they keep failing. To start clean, delete the old test
+  rows (`livemode` false or missing) from the `subscriptions` and `payments` collections.
 </Accordion>
 <Accordion title="Webhook deliveries fail with 400">
   `STRIPE_WEBHOOK_SECRET` is from another endpoint, the other mode, or the CLI instead of the
