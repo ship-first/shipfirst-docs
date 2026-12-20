@@ -68,10 +68,11 @@ email. Then sign up at `/signup?admin` with that email and verify it. The dashbo
 
 | What | Where |
 | --- | --- |
-| Name, tagline, description, pricing plans | `src/shared/site.config.ts` |
+| Name, tagline, description | `src/shared/site.config.ts` |
 | Legal pages (owner, support email, date) | `legal` in `src/shared/site.config.ts` |
 | Landing page copy | `src/client/components/landing/sections/` |
 | Products you sell | `src/shared/products.ts` |
+| Pricing cards (display price, features) | `plans` in `src/client/components/landing/sections/PricingSection.tsx` |
 | App options (signups, waitlist, email, payments) | `src/server/shipfirst.config.ts` |
 
 Keys and secrets never go in code: set them in Modelence Cloud → **Application** → **Configuration**.

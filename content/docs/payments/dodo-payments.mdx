@@ -50,6 +50,22 @@ Step 3: Copy the Product ID
 
 ### List the products in the app
 
+<Callout title="Using a coding agent? Paste this">
+Fill in your values:
+
+```txt
+I created a product in Dodo Payments. Test product ID: "pdt_TEST_ID", live product ID:
+"pdt_LIVE_ID" (or "not yet"). The mode is "subscription" (or "one_time"). The display name is
+"YOUR PRODUCT NAME" and the price is "$X per month". Please add this product to the app, use
+"YOUR_KEY" as its key, and show it in the pricing table.
+```
+
+The agent changes `src/shared/products.ts`, the `plans` in `PricingSection.tsx` and, for a one-time
+download, `deliveryUrls` in `shipfirst.config.ts`. Check those files after.
+</Callout>
+
+Or do it by hand.
+
 Add each product to `src/shared/products.ts`, with its Dodo product ID (`pdt_...`, from the step above):
 
 ```ts title="src/shared/products.ts"
@@ -64,24 +80,26 @@ export const products = {
 
 `mode` must match the Dodo product (one-time = `one_time`, subscription = `subscription`).
 
-Then connect each pricing card on your landing page to a product. In `src/shared/site.config.ts`,
-set the card's `productKey` to the same key you used above:
+Then connect each pricing card on your landing page to a product: in `plans` in
+`src/client/components/landing/sections/PricingSection.tsx`, set the card's `productKey` to the
+same key you used above:
 
-```ts title="src/shared/site.config.ts"
-export const siteConfig = {
-  pricing: [
-    {
-      name: 'Pro',
-      price: '$49',              // only the text shown on the card
-      productKey: 'pro-monthly', // the key from products.ts: its button opens Dodo checkout
-    }
-  ]
-}
+```ts title="src/client/components/landing/sections/PricingSection.tsx"
+const plans: PricingPlan[] = [
+  {
+    productKey: 'pro-monthly', // the key from products.ts: its button opens Dodo checkout
+    name: 'Pro',
+    price: '$49',              // only the text shown on the card
+    note: '/month',
+    // summary, features, cta...
+  },
+];
 ```
 
-The users can pay for your product at - Link `/buy/pro-monthly`.
+Any other button or link can sell it too: `/buy/pro-monthly`.
 
-Note: The amount the buyer actually pays always comes from Dodo, so keep the `site.config.ts` `price` text in sync with it.
+Note: the amount the buyer actually pays always comes from Dodo, so keep the card's `price` text
+in sync with it.
 
 </Step>
 <Step>
