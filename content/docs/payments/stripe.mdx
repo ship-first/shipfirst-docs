@@ -124,9 +124,12 @@ Note: The amount the buyer actually pays always comes from Stripe, so keep the `
 ![Stripe Secret Key Copy](/stripe_secret_key.png)
 </ImageGrid>
 
+**Paste it now:** [cloud.modelence.com](https://cloud.modelence.com) → your environment → **Application** → **Configuration** → `STRIPE_SECRET_KEY` → Save.
+
  A restricted key (`rk_test_...`)
 also works with: Checkout Sessions, Customers, Customer portal **Write**; Prices, Products,
-Subscriptions, Invoices, Charges and Refunds, Balance transactions, Disputes **Read**.
+Subscriptions, Invoices, Charges and Refunds, Balance transactions, Disputes **Read**. It goes in
+the same `STRIPE_SECRET_KEY` field.
 </Step>
 <Step>
 
@@ -159,6 +162,8 @@ Save, then copy the endpoint's **Signing secret** (`whsec_...`).
 
 ![Copy Webhook Secret](/stripe_webhook_copy.png)
 
+**Paste it now:** [cloud.modelence.com](https://cloud.modelence.com) → your environment → **Application** → **Configuration** → `STRIPE_WEBHOOK_SECRET` → Save. This one goes in your **deployed**
+environment; locally the Stripe CLI gives a different `whsec_` (see [Test locally](#test-locally)).
 
 </Step>
 <Step>
@@ -167,16 +172,26 @@ Save, then copy the endpoint's **Signing secret** (`whsec_...`).
 
 **Settings → Billing → Customer portal**. Allow cancel, switch plans, update payment method and
 invoice history. Set the default redirect to `https://<your-app-domain>/billing`. Optional: turn on
-the **Login link** and copy it, so guest buyers can manage their subscription.
+the **Login link** and copy it, so guest buyers can manage their subscription, and paste it now:
+[cloud.modelence.com](https://cloud.modelence.com) → your environment → **Application** → **Configuration** → `BILLING_PORTAL_LOGIN_URL` → Save.
 
 </Step>
 <Step>
 
-### Paste the keys in Modelence Cloud
+### Check the keys in Modelence Cloud
 
-[cloud.modelence.com](https://cloud.modelence.com) → your environment → **Application** →
-**envConfig**: set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and, if you have it,
-`BILLING_PORTAL_LOGIN_URL`. Changes apply in about 10 seconds.
+In [cloud.modelence.com](https://cloud.modelence.com) → your environment → **Application** → **Configuration**, check these are set:
+
+| Name | Where it came from | Set? |
+| --- | --- | --- |
+| `STRIPE_SECRET_KEY` | [Copy the secret key](#copy-the-secret-key) (`sk_test_...` or `rk_test_...`) | ☐ |
+| `STRIPE_WEBHOOK_SECRET` | [Add the webhook](#add-the-webhook), or the Stripe CLI locally (`whsec_...`) | ☐ |
+| `BILLING_PORTAL_LOGIN_URL` | [Set up the billing portal](#set-up-the-billing-portal) (optional) | ☐ |
+
+![Modelence Cloud Configuration](/modelence_config_gs2.png)
+
+Never paste real keys into `default` in `config/index.ts`: that commits them to git. Changes apply
+in about 10 seconds.
 
 </Step>
 </Steps>

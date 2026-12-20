@@ -51,6 +51,8 @@ Again Skip the setup
 
 ![Copy Project API Token and Project ID](/posthog_copy_key_id.png)
 
+**Paste them now:** [cloud.modelence.com](https://cloud.modelence.com) → your environment → **Application** → **Configuration** → `POSTHOG_PROJECT_TOKEN` and `POSTHOG_PROJECT_ID` → Save.
+
 </Step>
 <Step>
 
@@ -71,6 +73,8 @@ Copy Peronal Key
 ![Copy Personal Key](/posthog_copy_personal.png)
 </ImageGrid>
 
+**Paste it now:** [cloud.modelence.com](https://cloud.modelence.com) → your environment → **Application** → **Configuration** → `POSTHOG_PERSONAL_API_KEY` → Save.
+
 </Step>
 <Step>
 
@@ -84,11 +88,18 @@ it, visitors stay at 0.
 </Step>
 <Step>
 
-### Paste the values in Modelence Cloud
+### Check the values in Modelence Cloud
 
-[cloud.modelence.com](https://cloud.modelence.com) → your environment → **Application** →
-**envConfig**: set the token, project ID and personal key. If your project is in the US, also set
-both hosts to the US values.
+In [cloud.modelence.com](https://cloud.modelence.com) → your environment → **Application** → **Configuration**, check these are set:
+
+| Name | Where it came from | Set? |
+| --- | --- | --- |
+| `POSTHOG_PROJECT_TOKEN` | [Copy the project token and ID](#copy-the-project-token-and-id) (`phc_...`) | ☐ |
+| `POSTHOG_PROJECT_ID` | Same step (a number) | ☐ |
+| `POSTHOG_PERSONAL_API_KEY` | [Create a personal API key](#create-a-personal-api-key) (`phx_...`) | ☐ |
+| `POSTHOG_HOST`, `POSTHOG_API_HOST` | Default is EU; set both to the US values if your project is in the US | ☐ |
+
+![Modelence Cloud Configuration](/modelence_config_gs2.png)
 
 </Step>
 </Steps>
