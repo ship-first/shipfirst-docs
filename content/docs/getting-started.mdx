@@ -131,6 +131,16 @@ your tool the Modelence docs, so it looks up the framework instead of guessing:
   claude plugin install modelence@modelence --scope project
   ```
 
+- **Payment providers in Claude Code**: the project also enables the Stripe and Dodo Payments plugins
+  (their docs and skills), so your agent looks up the provider's API instead of guessing. Claude Code
+  offers them when you trust the folder. To install them yourself:
+
+  ```bash
+  claude plugin install stripe@claude-plugins-official --scope project
+  claude plugin marketplace add dodopayments/dodo-agent-plugin
+  claude plugin install dodopayments@dodopayments --scope project
+  ```
+
 - **Codex, Cursor and other tools**: add the Modelence docs MCP to the tool's MCP settings:
 
   ```json
