@@ -121,7 +121,7 @@ No Checkout Sessions row? Set **Payments** to **Write**.
 
 Copy the key (`dodo_test_...`), it's shown once.
 
-**Paste it now:** [cloud.modelence.com](https://cloud.modelence.com) → your environment → **Application** → **envConfig** → `DODO_API_KEY` → Save. If the key doesn't start with `dodo_test_` or
+**Paste it now:** [cloud.modelence.com](https://cloud.modelence.com) → your project → environment → **Configuration** → `envConfig.DODO_API_KEY` → Save. If the key doesn't start with `dodo_test_` or
 `dodo_live_`, leave `DODO_MODE` as `test`.
 
 </Step>
@@ -148,7 +148,7 @@ dispute.opened, dispute.won, dispute.lost, dispute.accepted, dispute.cancelled, 
 
 Save, then copy the endpoint's **Signing secret** (`whsec_...`).
 
-**Paste it now:** [cloud.modelence.com](https://cloud.modelence.com) → your environment → **Application** → **envConfig** → `DODO_WEBHOOK_SECRET` → Save. This one goes in your **deployed**
+**Paste it now:** [cloud.modelence.com](https://cloud.modelence.com) → your project → environment → **Configuration** → `envConfig.DODO_WEBHOOK_SECRET` → Save. This one goes in your **deployed**
 environment; locally the Dodo CLI's endpoint has a different `whsec_` (see [Test locally](#test-locally)).
 
 </Step>
@@ -156,7 +156,7 @@ environment; locally the Dodo CLI's endpoint has a different `whsec_` (see [Test
 
 ### Check the keys in Modelence Cloud
 
-In [cloud.modelence.com](https://cloud.modelence.com) → your environment → **Application** → **envConfig**, check these are set:
+In [cloud.modelence.com](https://cloud.modelence.com) → your project → environment → **Configuration**, check these are set:
 
 | Name | Where it came from | Set? |
 | --- | --- | --- |

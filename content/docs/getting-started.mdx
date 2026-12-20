@@ -4,7 +4,8 @@ description: "Install ShipFirst, run it locally and deploy it to Modelence Cloud
 ---
 
 ShipFirst runs on [Modelence](https://modelence.com), which hosts the app, its database and your keys.
-You need [Node.js](https://nodejs.org) and [pnpm](https://pnpm.io).
+You need [Node.js](https://nodejs.org) 22 or newer, [pnpm](https://pnpm.io), and a free
+[Resend](https://resend.com) account for email.
 
 <Steps>
 <Step>
@@ -33,14 +34,31 @@ application there: the next step does it for you.
 In the project folder, run:
 
 ```bash
-npx modelence setup
+npx modelence@latest setup
 ```
 
 Your browser opens: sign in, then create a new application (or pick an existing one) and confirm.
 Modelence creates the application and its environment, and connects the project to it.
 
-</Step>
+- It asks **"Install the Modelence plugin for Claude Code? (Y/n)"**: answer **Y**. Then, once, in
+  Claude Code: run `/mcp`, choose **modelence**, then **Authenticate**.
+- It ends with "npm install / npm run dev". This project uses pnpm: run `pnpm dev` instead, and don't
+  run `npm install` (it would create a `package-lock.json`).
+- A `DeprecationWarning: Passing args to a child process...` line is harmless.
 
+</Step>
+<Step>
+
+### Connect email
+
+Making yourself admin sends a verification email, so connect Resend first: create an API key in
+Resend (`re_...`), then in Modelence Cloud → your project → environment → **Email** →
+**Custom Providers** → **Resend**, paste it. Step by step: [Email](/docs/email).
+
+Until you verify your own domain, Resend only delivers to the email of your Resend account. Use that
+email when you make yourself admin.
+
+</Step>
 <Step>
 
 ### Run it
@@ -56,10 +74,24 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ### Make yourself admin
 
-In Modelence Cloud → Projects → **Application** → **Configuration**, set `ADMIN_EMAILS` to your
-email. Then sign up at `/signup?admin` with that email and verify it. The dashboard is at `/dashboard`.
+In Modelence Cloud → your project → environment → **Configuration**, set `envConfig.ADMIN_EMAILS` to
+your email. Then sign up at `/signup?admin` with that email and click the link in the verification
+email. The dashboard is at `/dashboard`.
 
 ![Modelence ENV Configuration Screen](/modelence_config_gs2.png)
+
+</Step>
+<Step>
+
+### Deploy
+
+```bash
+npx modelence deploy
+```
+
+Pick the environment in the browser that opens. Changes to `src/server/shipfirst.config.ts` need a
+deploy; values in Modelence Cloud reach the running app in about 10 seconds. Custom domain and
+more: [Hosting](/docs/modelence/hosting).
 
 </Step>
 </Steps>
@@ -75,7 +107,8 @@ email. Then sign up at `/signup?admin` with that email and verify it. The dashbo
 | Pricing cards (display price, features) | `plans` in `src/client/components/landing/sections/PricingSection.tsx` |
 | App options (signups, waitlist, email, payments) | `src/server/shipfirst.config.ts` |
 
-Keys and secrets never go in code: set them in Modelence Cloud → **Application** → **Configuration**.
+Keys and secrets never go in code: set them in Modelence Cloud → your project → environment →
+**Configuration** → `envConfig.<NAME>`.
 
 New accounts are closed by default: visitors only see the waitlist. When you launch, set
 `auth.allowSignups: true` in `src/server/shipfirst.config.ts` and deploy.
@@ -88,8 +121,8 @@ product before launch. Payment providers check them.
 The project ships an `AGENTS.md` with its rules, which AI coding tools read automatically. Also give
 your tool the Modelence docs, so it looks up the framework instead of guessing:
 
-- **Claude Code**: when you trust the project folder, Claude Code offers the Modelence plugin (already
-  enabled in `.claude/settings.json`). Or install it yourself:
+- **Claude Code**: `npx modelence@latest setup` installs the Modelence plugin (answer **Y**), then
+  run `/mcp` → **modelence** → **Authenticate** once. Or install it yourself:
 
   ```bash
   claude plugin marketplace add modelence/modelence
@@ -104,7 +137,19 @@ your tool the Modelence docs, so it looks up the framework instead of guessing:
 
 ## Next steps
 
-1. [Email](/docs/email): do this first, so visitors can join the waitlist.
+1. [Email](/docs/email): your own sending domain and branding.
 2. [Payments](/docs/payments): Stripe or Dodo Payments.
 3. [Analytics](/docs/analytics): visitors and conversion.
 4. [Blog](/docs/blog): optional.
+
+## Troubleshooting
+
+**`pnpm dev` stops with `Error connecting to MongoDB: querySrv ECONNREFUSED _mongodb._tcp...`**
+
+Node can't look up the database address with your computer's DNS server (common with VPNs, local
+DNS proxies and some routers). Either fix works:
+
+- Set your network adapter's DNS to `8.8.8.8` and `1.1.1.1`.
+- Or create `dns-fix.cjs` in the project root with
+  `require('dns').setServers(['8.8.8.8', '1.1.1.1']);` and start with
+  `NODE_OPTIONS="--require ./dns-fix.cjs" pnpm dev` (macOS, Linux, Git Bash).
