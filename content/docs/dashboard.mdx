@@ -76,7 +76,9 @@ your payment provider's dashboard, which is the source of truth.
 - **Provider link**: revenue, MRR, payouts, fees, refunds and cancellations live in your Stripe or
   Dodo dashboard, one click away.
 - **Resync**: reads the last 30 days back from the provider and fills in any webhook that was
-  missed. It also runs once a day on its own.
+  missed, then reads the prices again. It also runs once a day on its own.
+- **Resync prices**: reads only your products' prices again for the pricing table. Use it after
+  changing a price in Dodo (Stripe price changes arrive on their own, by webhook).
 
 The dashboard shows test data while you use test keys and live data with live keys. The two never
 mix.
