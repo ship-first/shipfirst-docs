@@ -35,7 +35,7 @@ In `src/server/shipfirst.config.ts`:
 
 ```ts title="src/server/shipfirst.config.ts"
 waitlist: {
-  requireVerification: true,   // false = save emails as they come, send no email
+  requireVerification: true,   // the default. false = save emails as they come, send no email
   unverifiedExpiryDays: 7,     // null = keep unverified emails forever
 },
 

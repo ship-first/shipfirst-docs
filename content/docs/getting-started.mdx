@@ -67,8 +67,8 @@ email when you make yourself admin.
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000): you should see the welcome page with your next
-steps. When you're ready to show your landing page, change `<WelcomePage />` to `<LandingPage />` in
+Open [http://localhost:3000](http://localhost:3000): you should see the welcome page, with what's
+built in and links to each setup guide. When you're ready to show your landing page, change `<WelcomePage />` to `<LandingPage />` in
 `src/client/pages/HomePage.tsx`.
 
 </Step>
@@ -106,7 +106,7 @@ more: [Hosting](/docs/modelence/hosting).
 | Legal pages (owner, support email, date) | `legal` in `src/shared/site.config.ts` |
 | Landing page copy | `src/client/components/landing/sections/` |
 | Products you sell | `src/shared/products.ts` |
-| Pricing cards (display price, features) | `plans` in `src/client/components/landing/sections/PricingSection.tsx` |
+| Pricing cards (features, button text; the price comes from your provider) | `plans` in `src/client/components/landing/sections/PricingSection.tsx` |
 | App options (signups, waitlist, email, payments) | `src/server/shipfirst.config.ts` |
 
 Keys and secrets never go in code: set them in Modelence Cloud → your project → environment →
